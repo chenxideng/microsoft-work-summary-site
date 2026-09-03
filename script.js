@@ -439,6 +439,15 @@ function applyLocale(data, locale) {
   setText('overview-eyebrow', localized.overview?.eyebrow);
   setText('overview-title', localized.overview?.title);
   setText('overview-description', localized.overview?.description);
+  setText('engine-core-eyebrow', localized.overview?.engine?.eyebrow || 'Execution to Investment');
+  setText('engine-core-title', localized.overview?.engine?.coreTitle || 'AI and Data Growth Flywheel');
+  setText('engine-node-1', localized.overview?.engine?.nodes?.[0] || 'Execution Discipline');
+  setText('engine-node-2', localized.overview?.engine?.nodes?.[1] || 'Market Conversion');
+  setText('engine-node-3', localized.overview?.engine?.nodes?.[2] || 'Pipeline and Consumption');
+  setText('engine-node-4', localized.overview?.engine?.nodes?.[3] || 'Revenue Realization');
+  setText('engine-node-5', localized.overview?.engine?.nodes?.[4] || 'Strategic Reinvestment');
+  setText('engine-node-6', localized.overview?.engine?.nodes?.[5] || 'Standardized Solution Build');
+  setText('engine-caption', localized.overview?.engine?.caption || 'A closed-loop flywheel that continuously turns execution into market wins, consumption and revenue outcomes, and reinvests those outcomes into next-cycle growth capability.');
   setText('metrics-title', localized.overview?.metricsTitle);
   renderMetricList('metrics-list', localized.overview?.metrics);
 

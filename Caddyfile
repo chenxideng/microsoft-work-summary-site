@@ -2,3 +2,8 @@ charlesdeng.eastasia.cloudapp.azure.com {
   encode gzip
   reverse_proxy 127.0.0.1:8080
 }
+
+gcps-gcr-hkpartners-charlesdeng.eastasia.cloudapp.azure.com {
+  encode gzip
+  reverse_proxy 127.0.0.1:8093
+}

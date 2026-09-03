@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Frontier Transformation · Sign in</title>
+<style>
+:root{--blue:#0067b8;--purple:#5b5fc7;--pink:#c239b3;--ink:#0e1726;--text:#424242;--muted:#616161;--line:#e0e0e0;--soft:#eff6fc}
+*{box-sizing:border-box} body{margin:0;font-family:"Segoe UI Variable Text","Segoe UI",Aptos,"Microsoft YaHei UI",system-ui,sans-serif;color:var(--text);background:#fff;min-height:100vh} a{color:inherit}
+.bg{position:fixed;inset:0;z-index:-1;background-image:linear-gradient(rgba(0,103,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,103,184,.045) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(#000,rgba(0,0,0,.08) 78%,transparent)}
+.shell{max-width:1180px;margin:0 auto;padding:42px 22px 54px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:34px;align-items:center;min-height:100vh}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:52px}.mark{width:40px;height:40px;border-radius:10px;background:conic-gradient(from 180deg,#f25022,#7fba00,#00a4ef,#ffb900,#f25022);position:relative}.mark:after{content:"";position:absolute;inset:4px;border-radius:7px;background:#fff}.brand b{color:var(--ink)}.brand span{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.kicker{display:inline-block;color:var(--blue);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}.hero h1{font-family:"Segoe UI Variable Display","Segoe UI",Aptos,sans-serif;margin:0;max-width:720px;font-size:clamp(34px,4.4vw,58px);line-height:1.06;letter-spacing:-.038em;background:linear-gradient(110deg,#0e1726 0%,#0067b8 36%,#5b5fc7 68%,#c239b3 96%);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:660px;margin:22px 0 0;color:var(--muted);font-size:18px;line-height:1.55}
+.features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:34px}.feature{border:1px solid var(--line);border-radius:8px;background:#fff;padding:16px;box-shadow:0 8px 24px rgba(14,23,38,.05)}.feature strong{display:block;color:var(--ink);margin-bottom:6px}.feature span{color:var(--muted);font-size:14px;line-height:1.4}
+.card{border:1px solid transparent;border-radius:12px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,rgba(0,103,184,.45),rgba(91,95,199,.34),rgba(194,57,179,.36)) border-box;box-shadow:0 22px 60px rgba(14,23,38,.12);padding:28px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}.tab{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer}.tab.on{background:var(--soft);border-color:#c7d8ea;color:var(--blue)}
+.lang-floating{position:fixed;top:16px;right:18px;z-index:20;display:flex;gap:4px;background:#f7f9fc;border:1px solid #e0e0e0;border-radius:11px;padding:4px}
+.lang-floating button{border:0;background:transparent;color:#616161;font-weight:700;font-size:12.5px;padding:6px 11px;border-radius:8px;cursor:pointer;font-family:inherit}
+.lang-floating button.on{background:#0067b8;color:#fff}
+.form{display:none}.form.on{display:block}.form h2{margin:0 0 8px;font-size:25px;color:var(--ink);letter-spacing:-.02em}.form p{margin:0 0 20px;color:var(--muted);line-height:1.45}label{display:block;margin:13px 0 6px;color:var(--ink);font-weight:650;font-size:14px}input,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font:inherit;color:var(--ink);background:#fff}input:focus,select:focus{outline:2px solid rgba(0,103,184,.18);border-color:#0067b8}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{width:100%;border:0;border-radius:8px;padding:12px 14px;margin-top:20px;color:#fff;font-weight:800;font:inherit;cursor:pointer;background:linear-gradient(110deg,#0067b8,#5b5fc7 62%,#c239b3);box-shadow:0 10px 24px rgba(0,103,184,.16)}.btn:disabled{opacity:.65;cursor:wait}.msg{min-height:22px;margin-top:14px;color:#b3261e;font-size:14px}.fine{margin-top:16px;color:#616161;font-size:12.5px;line-height:1.45}.fine strong{color:#0e1726}
+@media(max-width:900px){.shell{grid-template-columns:1fr;align-items:start}.brand{margin-bottom:30px}.features{grid-template-columns:1fr}.card{padding:22px}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="lang-floating" role="group" aria-label="language">
+  <button data-lang="sc">简体</button>
+  <button data-lang="tc">繁體</button>
+  <button data-lang="en" class="on">EN</button>
+</div>
+<main class="shell">
+  <section class="hero">
+    <div class="brand"><div class="mark"></div><div><b data-i18n="brandTitle">Partner Frontier Transformation</b><span data-i18n="brandSub">Hong Kong SME&amp;C Channel</span></div></div>
+    <div class="kicker" data-i18n="kicker">Private Playbook Portal</div>
+    <h1 data-i18n="heroTitle">AI partner growth playbooks, gated for your channel team.</h1>
+    <p class="lead" data-i18n="heroLead">Sign in to access the Partner Frontier Transformation path, AI Sales Pitch Playbook, Microsoft IQ Platform mapping, and the reseller recruitment operating playbook.</p>
+    <div class="features">
+      <div class="feature"><strong data-i18n="f1Title">Transformation home</strong><span data-i18n="f1Body">Capability Build, AI Solution Build, Tech Intensity, secure data foundation and growth impact.</span></div>
+      <div class="feature"><strong data-i18n="f2Title">AI Sales Pitch</strong><span data-i18n="f2Body">HK SME&amp;C sales scripts, industry scenarios, low-code and pro-code delivery motions.</span></div>
+      <div class="feature"><strong data-i18n="f3Title">Reseller recruitment</strong><span data-i18n="f3Body">Partner profiling, sales/tech pitch, activation events, pipeline and lead governance.</span></div>
+      <div class="feature"><strong data-i18n="f4Title">Microsoft IQ direction</strong><span data-i18n="f4Body">Work IQ, Web IQ, Fabric IQ and Foundry IQ product positioning for agent grounding.</span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Sign in or register" data-i18n-aria="cardAria">
+    <div class="tabs"><button class="tab on" data-tab="login" data-i18n="tabLogin">Sign in</button><button class="tab" data-tab="register" data-i18n="tabRegister">Register</button></div>
+    <form class="form on" id="loginForm">
+      <h2 data-i18n="loginTitle">Welcome back</h2>
+      <p data-i18n="loginLead">Use your registered work email to open the playbook portal.</p>
+      <label for="loginEmail" data-i18n="labelEmail">Email</label><input id="loginEmail" name="email" type="email" autocomplete="email" required>
+      <label for="loginPassword" data-i18n="labelPassword">Password</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit" data-i18n="btnSignIn">Sign in</button><div class="msg" id="loginMsg"></div>
+    </form>
+    <form class="form" id="registerForm">
+      <h2 data-i18n="registerTitle">Create access</h2>
+      <p data-i18n="registerLead">Register your partner profile. Access is recorded for portal governance.</p>
+      <label for="displayName" data-i18n="labelFullName">Full name</label><input id="displayName" name="displayName" autocomplete="name" required>
+      <label for="registerEmail" data-i18n="labelWorkEmail">Work email</label><input id="registerEmail" name="email" type="email" autocomplete="email" required>
+      <label for="registerPassword" data-i18n="labelPassword">Password</label><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="row"><div><label for="company" data-i18n="labelCompany">Company</label><input id="company" name="company" autocomplete="organization" required></div><div><label for="title" data-i18n="labelTitle">Title</label><input id="title" name="title" autocomplete="organization-title"></div></div>
+      <div class="row"><div><label for="phone" data-i18n="labelPhone">Phone</label><input id="phone" name="phone" autocomplete="tel"></div><div><label for="partnerType" data-i18n="labelPartnerType">Partner type</label><select id="partnerType" name="partnerType"><option value="Distributor" data-i18n="partnerDistributor">Distributor</option><option value="Reseller" data-i18n="partnerReseller">Reseller</option><option value="ISV" data-i18n="partnerISV">ISV</option><option value="MSP/CSP" data-i18n="partnerMSPCSP">MSP/CSP</option><option value="Other" data-i18n="partnerOther">Other</option></select></div></div>
+      <button class="btn" type="submit" data-i18n="btnRegister">Register and enter</button><div class="msg" id="registerMsg"></div>
+      <div class="fine"><strong data-i18n="storedSecurelyLabel">Stored securely:</strong> <span data-i18n="storedSecurelyBody">profile fields, login events, session metadata and salted password hash. Passwords are never stored in plain text.</span></div>
+    </form>
+  </section>
+</main>
+<script>
+const I18N = {
+  en: {
+    cardAria: 'Sign in or register',
+    brandTitle: 'Partner Frontier Transformation', brandSub: 'Hong Kong SME&C Channel',
+    kicker: 'Private Playbook Portal',
+    heroTitle: 'AI partner growth playbooks, gated for your channel team.',
+    heroLead: 'Sign in to access the Partner Frontier Transformation path, AI Sales Pitch Playbook, Microsoft IQ Platform mapping, and the reseller recruitment operating playbook.',
+    f1Title: 'Transformation home', f1Body: 'Capability Build, AI Solution Build, Tech Intensity, secure data foundation and growth impact.',
+    f2Title: 'AI Sales Pitch', f2Body: 'HK SME&C sales scripts, industry scenarios, low-code and pro-code delivery motions.',
+    f3Title: 'Reseller recruitment', f3Body: 'Partner profiling, sales/tech pitch, activation events, pipeline and lead governance.',
+    f4Title: 'Microsoft IQ direction', f4Body: 'Work IQ, Web IQ, Fabric IQ and Foundry IQ product positioning for agent grounding.',
+    tabLogin: 'Sign in', tabRegister: 'Register',
+    loginTitle: 'Welcome back', loginLead: 'Use your registered work email to open the playbook portal.',
+    labelEmail: 'Email', labelPassword: 'Password', btnSignIn: 'Sign in',
+    registerTitle: 'Create access', registerLead: 'Register your partner profile. Access is recorded for portal governance.',
+    labelFullName: 'Full name', labelWorkEmail: 'Work email', labelCompany: 'Company', labelTitle: 'Title', labelPhone: 'Phone', labelPartnerType: 'Partner type',
+    partnerDistributor: 'Distributor', partnerReseller: 'Reseller', partnerISV: 'ISV', partnerMSPCSP: 'MSP/CSP', partnerOther: 'Other',
+    btnRegister: 'Register and enter',
+    storedSecurelyLabel: 'Stored securely:',
+    storedSecurelyBody: 'profile fields, login events, session metadata and salted password hash. Passwords are never stored in plain text.',
+    msgPending: 'Registration submitted. Your account is still under admin review. Please wait for approval before signing in.',
+    msgRequestFailed: 'Request failed.'
+  },
+  sc: {
+    cardAria: '登录或注册',
+    brandTitle: 'Partner Frontier Transformation', brandSub: '香港中小企渠道',
+    kicker: '私有 Playbook 门户',
+    heroTitle: '面向渠道团队的 AI 增长 Playbook 门户。',
+    heroLead: '登录后可查看 Partner Frontier Transformation 路径、AI 销售 Pitch Playbook、Microsoft IQ 映射与经销商招募运营手册。',
+    f1Title: '转型首页', f1Body: '能力建设、AI 方案构建、技术强度、安全数据基础与业务增长。',
+    f2Title: 'AI 销售 Pitch', f2Body: '面向香港中小企的销售话术、行业场景、低代码与专业代码交付打法。',
+    f3Title: '经销商招募', f3Body: '伙伴画像、销售/技术 Pitch、活动激活、商机与管道治理。',
+    f4Title: 'Microsoft IQ 方向', f4Body: 'Work IQ、Web IQ、Fabric IQ、Foundry IQ 在智能体 grounding 中的定位。',
+    tabLogin: '登录', tabRegister: '注册',
+    loginTitle: '欢迎回来', loginLead: '请使用已注册的工作邮箱登录 Playbook 门户。',
+    labelEmail: '邮箱', labelPassword: '密码', btnSignIn: '登录',
+    registerTitle: '创建访问权限', registerLead: '注册伙伴资料，系统将记录访问信息用于门户治理。',
+    labelFullName: '姓名', labelWorkEmail: '工作邮箱', labelCompany: '公司', labelTitle: '职位', labelPhone: '电话', labelPartnerType: '伙伴类型',
+    partnerDistributor: '总代', partnerReseller: '经销商', partnerISV: 'ISV', partnerMSPCSP: 'MSP/CSP', partnerOther: '其他',
+    btnRegister: '注册并进入',
+    storedSecurelyLabel: '安全存储：',
+    storedSecurelyBody: '资料字段、登录事件、会话元数据与加盐密码哈希。系统不会保存明文密码。',
+    msgPending: '注册已提交。账号仍在管理员审核中，请审批通过后再登录。',
+    msgRequestFailed: '请求失败。'
+  },
+  tc: {
+    cardAria: '登入或註冊',
+    brandTitle: 'Partner Frontier Transformation', brandSub: '香港中小企渠道',
+    kicker: '私有 Playbook 入口',
+    heroTitle: '面向渠道團隊的 AI 增長 Playbook 入口。',
+    heroLead: '登入後可查看 Partner Frontier Transformation 路徑、AI 銷售 Pitch Playbook、Microsoft IQ 映射與經銷商招募營運手冊。',
+    f1Title: '轉型首頁', f1Body: '能力建設、AI 方案構建、技術強度、安全數據基礎與業務增長。',
+    f2Title: 'AI 銷售 Pitch', f2Body: '面向香港中小企的銷售話術、行業場景、低代碼與專業代碼交付打法。',
+    f3Title: '經銷商招募', f3Body: '夥伴畫像、銷售/技術 Pitch、活動激活、商機與管道治理。',
+    f4Title: 'Microsoft IQ 方向', f4Body: 'Work IQ、Web IQ、Fabric IQ、Foundry IQ 在智能體 grounding 中的定位。',
+    tabLogin: '登入', tabRegister: '註冊',
+    loginTitle: '歡迎回來', loginLead: '請使用已註冊的工作郵箱登入 Playbook 入口。',
+    labelEmail: '郵箱', labelPassword: '密碼', btnSignIn: '登入',
+    registerTitle: '建立訪問權限', registerLead: '註冊夥伴資料，系統會記錄訪問資訊用於入口治理。',
+    labelFullName: '姓名', labelWorkEmail: '工作郵箱', labelCompany: '公司', labelTitle: '職位', labelPhone: '電話', labelPartnerType: '夥伴類型',
+    partnerDistributor: '總代', partnerReseller: '經銷商', partnerISV: 'ISV', partnerMSPCSP: 'MSP/CSP', partnerOther: '其他',
+    btnRegister: '註冊並進入',
+    storedSecurelyLabel: '安全儲存：',
+    storedSecurelyBody: '資料欄位、登入事件、會話中繼資料與加鹽密碼雜湊。系統不會保存明文密碼。',
+    msgPending: '註冊已提交。帳號仍在管理員審核中，請審批通過後再登入。',
+    msgRequestFailed: '請求失敗。'
+  }
+};
+let LANG = 'en';
+
+function applyLang(lang){
+  LANG = I18N[lang] ? lang : 'en';
+  document.documentElement.lang = LANG==='en' ? 'en' : (LANG==='tc' ? 'zh-Hant' : 'zh-Hans');
+  document.querySelectorAll('.lang-floating button[data-lang]').forEach(btn=>btn.classList.toggle('on', btn.getAttribute('data-lang')===LANG));
+  const dict = I18N[LANG];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    if(Object.prototype.hasOwnProperty.call(dict,key)) el.textContent = dict[key];
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>{
+    const key = el.getAttribute('data-i18n-aria');
+    if(Object.prototype.hasOwnProperty.call(dict,key)) el.setAttribute('aria-label', dict[key]);
+  });
+  document.title = LANG==='en' ? 'Partner Frontier Transformation · Sign in' : (LANG==='tc' ? 'Partner Frontier Transformation · 登入' : 'Partner Frontier Transformation · 登录');
+}
+
+const tabs = document.querySelectorAll('.tab');
+const forms = { login: document.getElementById('loginForm'), register: document.getElementById('registerForm') };
+tabs.forEach(tab => tab.addEventListener('click', () => { tabs.forEach(t => t.classList.toggle('on', t === tab)); Object.entries(forms).forEach(([k, f]) => f.classList.toggle('on', k === tab.dataset.tab)); }));
+async function submitForm(form, endpoint, msgEl) {
+  msgEl.textContent = '';
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const body = Object.fromEntries(new FormData(form).entries());
+    const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || I18N[LANG].msgRequestFailed);
+    if (data.pendingApproval) {
+      msgEl.style.color = '#107c10';
+      msgEl.textContent = I18N[LANG].msgPending;
+      form.reset();
+      return;
+    }
+    location.href = '/#home';
+  } catch (err) {
+    msgEl.textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+forms.login.addEventListener('submit', e => { e.preventDefault(); submitForm(forms.login, '/api/login', document.getElementById('loginMsg')); });
+forms.register.addEventListener('submit', e => { e.preventDefault(); submitForm(forms.register, '/api/register', document.getElementById('registerMsg')); });
+document.querySelectorAll('.lang-floating button[data-lang]').forEach(btn=>btn.addEventListener('click',()=>applyLang(btn.getAttribute('data-lang'))));
+applyLang('en');
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[Unit]
+Description=GCPS GCR HK Partners Node Site
+After=network.target
+
+[Service]
+Type=simple
+User=charles
+WorkingDirectory=/var/www/gcps-gcr-hk-partners
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

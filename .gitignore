@@ -6,3 +6,18 @@ node_modules/
 .auto-sync-state.json
 
 transcript.json
+
+# Runtime data, reports, and user uploads
+gcps-gcr-hk-partners/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated QA and Office outputs (rebuild them from scripts/)
+*-qa.png
+*-qa.pptx
+scale-motion-production-*.png
+scale-motion-production-*.pptx
+Partner_Portal_*.docx
+Partner_Portal_*.pptx
+docx_extract_summary.txt

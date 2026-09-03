@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Azure AI &amp; Copilot Agent · 实战落地手册</title>
+<style>
+  :root{
+    --bg:#05070f; --ink:#eaf1ff; --muted:#9fb1d6; --soft:#7587b0;
+    --line:rgba(120,160,255,.14); --line2:rgba(120,160,255,.26);
+    --glass:rgba(18,28,52,.55); --glass2:rgba(13,21,40,.75);
+    --ms-blue:#0a84ff; --ms-cyan:#50e6ff; --ms-purple:#8a63d2; --ms-pink:#ff6fae;
+  }
+  *{box-sizing:border-box}
+  a{text-decoration:none;color:inherit}
+  html{scroll-behavior:smooth}
+  body{margin:0;color:var(--ink);background:var(--bg);
+    font-family:"Segoe UI Variable Text","Segoe UI",Aptos,"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+    font-size:16px;line-height:1.62;overflow-x:hidden;font-weight:400;letter-spacing:0;text-rendering:optimizeLegibility}
+  body.tc{font-family:"Segoe UI Variable Text","Segoe UI",Aptos,"Microsoft JhengHei UI","Microsoft JhengHei",system-ui,sans-serif}
+
+  .mesh{position:fixed;inset:0;z-index:-3;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;mix-blend-mode:screen;animation:float 22s ease-in-out infinite}
+  .b1{width:620px;height:620px;left:-160px;top:-180px;background:radial-gradient(circle at 30% 30%,var(--ms-blue),transparent 62%)}
+  .b2{width:560px;height:560px;right:-160px;top:-120px;background:radial-gradient(circle at 60% 40%,var(--ms-purple),transparent 60%);animation-delay:-6s}
+  .b3{width:520px;height:520px;left:40%;top:30%;background:radial-gradient(circle at 50% 50%,var(--ms-cyan),transparent 60%);animation-delay:-12s;opacity:.4}
+  .b4{width:480px;height:480px;right:10%;bottom:-160px;background:radial-gradient(circle at 50% 50%,var(--ms-pink),transparent 62%);animation-delay:-3s;opacity:.32}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-30px) scale(1.08)}66%{transform:translate(-30px,40px) scale(.95)}}
+  .grid{position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background-image:linear-gradient(rgba(130,170,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(130,170,255,.05) 1px,transparent 1px);
+    background-size:48px 48px;mask-image:radial-gradient(circle at 50% 18%,#000,transparent 78%)}
+
+  header.site{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px) saturate(150%);
+    background:rgba(6,9,18,.72);border-bottom:1px solid var(--line)}
+  .head-in{max-width:1280px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:40px;height:40px;border-radius:12px;position:relative;background:conic-gradient(from 180deg,#f25022,#7fba00,#00a4ef,#ffb900,#f25022);display:grid;place-items:center;box-shadow:0 8px 26px rgba(0,120,255,.4)}
+  .logo::after{content:"";position:absolute;inset:3px;border-radius:9px;background:#070b15}
+  .logo b{position:relative;z-index:1;font-size:13px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,#50e6ff,#8a63d2);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand .tt b{font-size:14.5px;font-weight:800;white-space:nowrap}
+  .brand .tt span{display:block;font-size:11.5px;color:var(--soft);margin-top:-3px;white-space:nowrap}
+  .head-actions{display:flex;align-items:center;gap:10px;min-width:0}
+  .menu-btn{display:none;border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:8px;padding:8px 11px;font:700 13px/1 inherit;cursor:pointer}
+  .nav{display:flex;gap:4px;align-items:center}
+  .nav a{padding:8px 11px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+  .nav a:hover{background:rgba(80,230,255,.1);color:var(--ms-cyan)}
+  .nav a.active{background:#eff6fc;color:#0067b8}
+  .lang{display:flex;gap:4px;background:rgba(120,160,255,.08);border:1px solid var(--line);border-radius:11px;padding:4px}
+  .lang button{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:12.5px;padding:6px 11px;border-radius:8px;cursor:pointer;transition:.18s;font-family:inherit}
+  .lang button.on{background:linear-gradient(135deg,var(--ms-blue),var(--ms-purple));color:#fff;box-shadow:0 6px 16px rgba(80,120,255,.4)}
+  .logout-btn{border:1px solid var(--line);background:var(--glass2);color:var(--muted);border-radius:8px;padding:8px 11px;font:700 12.5px/1 inherit;cursor:pointer}
+  .logout-btn:hover{background:rgba(80,230,255,.1);color:var(--ms-cyan)}
+
+  .hero{max-width:1280px;margin:0 auto;padding:74px 22px 30px;text-align:center}
+  .eyebrow{display:inline-block;padding:7px 16px;border:1px solid var(--line2);border-radius:999px;background:rgba(80,230,255,.07);
+    color:var(--ms-cyan);font-weight:800;letter-spacing:.22em;text-transform:uppercase;font-size:11.5px}
+  .hero h1{margin:20px auto 16px;max-width:880px;font-size:clamp(26px,3.6vw,46px);line-height:1.12;letter-spacing:-.02em;font-weight:800;
+    background:linear-gradient(110deg,#fff 8%,#7cc6ff 30%,#9b8cff 52%,#50e6ff 72%,#fff 96%);
+    background-size:280% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 7s linear infinite,bob 6s ease-in-out infinite}
+  @keyframes shine{to{background-position:280% center}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .hero .lead{max-width:840px;margin:0 auto;color:var(--muted);font-size:clamp(15px,1.7vw,19px)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:26px}
+  .chip{padding:8px 15px;border:1px solid var(--line2);border-radius:999px;background:var(--glass);backdrop-filter:blur(8px);
+    color:#d6e6ff;font-size:13px;font-weight:600}
+
+  .metrics{max-width:1280px;margin:34px auto 0;padding:0 22px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .metric{position:relative;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:22px;overflow:hidden}
+  .metric::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(80,230,255,.12),transparent 55%);opacity:0;transition:.3s}
+  .metric:hover::before{opacity:1}
+  .metric .v{font-size:30px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(120deg,#fff,#7cc6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .metric .l{color:var(--soft);font-size:13px;margin-top:6px;position:relative}
+
+  .layout{max-width:1280px;margin:36px auto 90px;padding:0 22px;display:grid;grid-template-columns:296px 1fr;gap:28px;align-items:start}
+  .toc{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow:auto;
+    background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .toc h4{margin:6px 8px 12px;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+  .toc a{display:block;padding:8px 12px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:500;line-height:1.5;text-decoration:none;margin-bottom:1px;transition:.16s}
+  .toc a:hover,.toc a.active{background:rgba(120,160,255,.08);color:#eaf2ff}
+
+  .doc{display:grid;gap:22px;min-width:0}
+  .intro-card{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(17,30,62,.92),rgba(10,15,30,.94) 46%,rgba(62,24,86,.72));
+    border:1px solid var(--line2);border-radius:22px;padding:30px clamp(22px,3.5vw,44px);box-shadow:0 24px 60px rgba(0,0,0,.38)}
+  .intro-card::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(80,230,255,.14),transparent 38%,rgba(138,99,210,.16));pointer-events:none}
+  .intro-card>*{position:relative}
+  .intro-title{max-width:760px;margin:0;font-size:clamp(22px,2.2vw,30px);line-height:1.26;font-weight:800;color:#f5f8ff;letter-spacing:0;
+    padding-left:16px;border-left:3px solid var(--ms-cyan)}
+  .intro-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px;padding-left:19px}
+  .intro-tag{display:inline-flex;align-items:center;min-height:30px;padding:6px 11px;border:1px solid rgba(80,230,255,.2);border-radius:999px;
+    background:rgba(80,230,255,.07);color:#cfe0ff;font-size:13px;line-height:1.25;font-weight:650}
+  .intro-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+  .intro-summary-item{min-height:70px;display:flex;align-items:center;padding:15px 17px;border:1px solid rgba(170,196,255,.14);border-radius:14px;
+    background:rgba(7,13,28,.48);color:#d7e4ff;font-size:14.5px;line-height:1.5;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  .intro-summary-item strong{color:#fff}
+  .intro-summary-item:last-child:nth-child(odd){grid-column:1 / -1;min-height:62px}
+  .chapter{position:relative;background:linear-gradient(180deg,rgba(16,26,50,.82),rgba(10,17,33,.9));backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:22px;padding:32px clamp(20px,3.4vw,44px);box-shadow:0 24px 60px rgba(0,0,0,.4);scroll-margin-top:88px}
+  .chapter::after{content:"";position:absolute;left:0;top:26px;bottom:26px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--ms-cyan),var(--ms-purple))}
+  .ch-eyebrow{color:var(--ms-cyan);font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:11px}
+  .ch-title{margin:9px 0 14px;font-size:clamp(23px,2.8vw,34px);line-height:1.16;letter-spacing:-.015em;font-weight:800;
+    background:linear-gradient(110deg,#fff,#bcd6ff 60%,#caa9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h3.sub{margin:26px 0 8px;font-size:18px;font-weight:650;color:#f2f6ff;padding-left:12px;border-left:2px solid var(--ms-cyan);line-height:1.34}
+  h4.min{margin:18px 0 10px;font-size:15.5px;font-weight:650;color:#dce8ff;line-height:1.38}
+  h5.xmin{margin:14px 0 6px;font-size:13.5px;font-weight:600;color:#aebfe6;letter-spacing:0;line-height:1.35}
+  .doc p{color:#c9d5eb;margin:12px 0;font-size:15.5px;line-height:1.66}
+  .doc strong{color:#fff;font-weight:700}
+  .key-p{display:grid;grid-template-columns:minmax(190px,260px) 1fr;gap:18px;align-items:start;margin:14px 0;padding:16px 18px;
+    background:rgba(8,15,31,.5);border:1px solid rgba(120,160,255,.13);border-radius:14px;color:#c9d5eb}
+  .key-label{display:block;color:#f5f8ff;font-weight:700;line-height:1.36}
+  .key-p span:last-child{line-height:1.62}
+  ul.list,ol.list{margin:12px 0;padding-left:24px;color:#cdd9f1}
+  ul.list li,ol.list li{margin:8px 0}
+  ol.list li::marker{color:var(--ms-cyan);font-weight:800}
+  ul.list li::marker{color:var(--ms-purple)}
+  blockquote.quote{margin:8px 0;padding:2px 0 2px 14px;border-left:2px solid rgba(80,230,255,.5);background:none;border-radius:0;color:#aebfe6;font-size:14px}
+  .check{list-style:none;padding:0;margin:12px 0}
+  .check li{position:relative;padding:9px 12px 9px 40px;margin:7px 0;background:rgba(120,160,255,.05);border:1px solid var(--line);border-radius:11px;color:#d3e0f7}
+  .check li::before{content:"";position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:5px;background:linear-gradient(135deg,var(--ms-blue),var(--ms-cyan));box-shadow:0 0 12px rgba(80,200,255,.5)}
+
+  footer{border-top:1px solid var(--line);color:var(--soft);text-align:center;padding:30px;font-size:13px}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:rgba(120,160,255,.25);border-radius:10px}
+  @media(max-width:1020px){
+    .nav{display:none}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    .layout{grid-template-columns:1fr}
+    .toc{position:static;max-height:none}
+  }
+
+  /* ---------- Microsoft IQ Platform ---------- */
+  .iq{max-width:1280px;margin:46px auto 0;padding:0 22px;text-align:center}
+  .iq-eyebrow{display:inline-block;padding:7px 16px;border:1px solid var(--line2);border-radius:999px;background:rgba(138,99,210,.12);
+    color:#c7adff;font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:11.5px}
+  .iq-title{margin:16px auto 8px;font-size:clamp(24px,3vw,38px);font-weight:800;letter-spacing:-.02em;
+    background:linear-gradient(110deg,#fff,#9b8cff 55%,#50e6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .iq-sub{max-width:760px;margin:0 auto 26px;color:var(--muted);font-size:clamp(14px,1.5vw,17px)}
+  .iq-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;text-align:left}
+  .iq-pillar{display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+  .iq-pillar:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 22px 50px rgba(0,0,0,.42)}
+  .iq-top{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 18px 20px}
+  .iq-icon{width:72px;height:72px;display:grid;place-items:center;border-radius:16px;padding:6px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line2)}
+  .iq-icon img{width:100%;height:100%;display:block;object-fit:contain}
+  .iq-name{margin:4px 0 0;font-size:21px;font-weight:800;color:#fff}
+  .iq-tag{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  .iq-rel{display:flex;gap:8px;margin-top:12px;align-items:center;justify-content:center}
+  .iq-rel-i{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;padding:4px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line)}
+  .iq-rel-i img{width:100%;height:100%;display:block;object-fit:contain}
+  .iq-ctx{padding:15px 18px;font-size:12.5px;line-height:1.55;text-align:center;color:#bcd0ff;
+    background:linear-gradient(180deg,rgba(80,230,255,.1),rgba(138,99,210,.08));border-top:1px solid var(--line)}
+
+  /* ---------- Reading layout refinements ---------- */
+  .doc p,.doc .check li{max-width:82ch}
+  .doc ul.list li,.doc ol.list li{max-width:78ch}
+  .doc p{margin:12px 0}
+  .page-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;box-shadow:0 10px 30px rgba(14,23,38,.07);padding:26px clamp(20px,3vw,34px)}
+  .page-kicker{color:#0067b8;text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:700;margin:0 0 8px}
+  .page-title{margin:0 0 10px;font-size:clamp(28px,3.6vw,48px);line-height:1.04;font-family:"Segoe UI Variable Display","Segoe UI",Aptos,sans-serif;font-weight:700;background:linear-gradient(110deg,#0e1726 0%,#0067b8 36%,#5b5fc7 66%,#c239b3 94%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .page-lead{max-width:850px;color:#616161;font-size:18px;line-height:1.55;margin:0}
+  .frontier-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+  .frontier-row{display:grid;grid-template-rows:auto 1fr;gap:0;align-items:stretch}
+  .frontier-root{background:linear-gradient(110deg,#0e1726 0%,#0067b8 42%,#5b5fc7 100%);color:#fff;border-radius:8px 8px 0 0;padding:14px 16px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 10px 28px rgba(0,103,184,.2)}
+  .frontier-branch{background:#fff;border:1px solid #e0e0e0;border-top:0;border-radius:0 0 8px 8px;padding:16px;box-shadow:0 8px 24px rgba(14,23,38,.06)}
+  .branch-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .branch-name{font-weight:700;color:#0e1726;font-size:18px}
+  .branch-link{color:#0067b8;font-weight:650;font-size:13px}
+  .branch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .mini-node{border:1px solid #e0e0e0;background:#f8fafc;border-radius:8px;padding:12px;color:#424242;font-size:13.5px;line-height:1.42}
+  .mini-node strong{display:block;color:#0e1726;margin-bottom:4px}
+  .stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+  .stage-card{border:1px solid #e0e0e0;background:#fff;border-radius:8px;padding:18px;box-shadow:0 6px 18px rgba(14,23,38,.05)}
+  .stage-card h4{margin:0 0 8px;color:#0e1726;font-size:17px}.stage-card p{margin:0;color:#616161}
+  .kpi-table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;background:#fff}
+  .kpi-table th,.kpi-table td{padding:12px 14px;border-bottom:1px solid #e0e0e0;text-align:left;vertical-align:top;font-size:14px;color:#424242}
+  .kpi-table th{background:#eff6fc;color:#0e1726;font-weight:700}.kpi-table tr:last-child td{border-bottom:0}
+  .admin-grid{display:grid;gap:18px}
+  .admin-section{background:#fff;border:1px solid #e0e0e0;border-radius:8px;box-shadow:0 10px 30px rgba(14,23,38,.07);padding:22px;overflow:auto}
+  .admin-section h3{margin:0 0 8px;color:#0e1726;font-size:22px}.admin-section p{margin:0 0 16px;color:#616161}
+  .admin-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;background:#fff}
+  .admin-table th,.admin-table td{padding:10px 12px;border-bottom:1px solid #e0e0e0;text-align:left;font-size:13px;vertical-align:top;color:#424242}
+  .admin-table th{background:#eff6fc;color:#0e1726;font-weight:700;white-space:nowrap}.admin-table tr:last-child td{border-bottom:0}
+  .status-pill{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;background:#f5f5f5;color:#616161}
+  .status-pill.pending{background:#fff4ce;color:#8a6100}.status-pill.active{background:#dff6dd;color:#107c10}.status-pill.disabled{background:#fde7e9;color:#a4262c}
+  .admin-actions{display:flex;gap:6px;flex-wrap:wrap}.admin-btn{border:1px solid #c7d8ea;background:#fff;color:#0067b8;border-radius:6px;padding:6px 9px;font:700 12px/1 inherit;cursor:pointer}.admin-btn.danger{border-color:#f3b5bc;color:#a4262c}.admin-btn:hover{background:#eff6fc}
+  .config-editor{width:100%;min-height:320px;border:1px solid #e0e0e0;border-radius:8px;padding:14px;font:13px/1.5 Consolas,"Courier New",monospace;color:#0e1726;background:#fbfcfe;resize:vertical}
+  .admin-msg{min-height:22px;margin-top:10px;font-size:13px;color:#107c10}.admin-msg.error{color:#a4262c}
+  .page-visual{max-width:1280px;margin:22px auto 0;padding:0 22px;display:none}
+  .page-visual.on{display:block}
+  .visual-panel{background:#fff;border:1px solid #e0e0e0;border-radius:8px;box-shadow:none;padding:28px 28px 24px}
+  .visual-head{display:block;margin-bottom:28px}
+  .visual-kicker{margin:0 0 6px;color:#0067b8;text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:700}
+  .visual-title{margin:0;color:#0e1726;font-size:clamp(24px,2.5vw,34px);line-height:1.08;font-family:"Segoe UI Variable Display","Segoe UI",Aptos,sans-serif;font-weight:700;letter-spacing:-.02em}
+  .visual-note{max-width:760px;margin:12px 0 0;color:#616161;font-size:16px;line-height:1.55}
+  .process-flow{position:relative;display:flex;align-items:center;gap:12px;padding:10px 2px 14px;margin-top:4px;overflow-x:auto;scroll-snap-type:x proximity}
+  .process-step{position:relative;flex:0 0 190px;min-height:112px;padding:1px;border:0;border-radius:14px;background:linear-gradient(120deg,#0067b8,#5b5fc7 48%,#c239b3);box-shadow:0 10px 28px rgba(0,103,184,.12);scroll-snap-align:start;transition:transform .18s ease,box-shadow .18s ease}
+  .process-step::before{content:"";position:absolute;inset:1px;border-radius:13px;background:linear-gradient(180deg,#fff,#f8fbff);z-index:0}
+  .process-step::after{content:"";position:absolute;inset:1px;border-radius:13px;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.88) 18%,transparent 36%);transform:translateX(-140%);animation:flowShine 4.8s ease-in-out infinite;z-index:1;pointer-events:none}
+  .process-step:hover{transform:translateY(-3px);box-shadow:0 16px 38px rgba(0,103,184,.18)}
+  .process-step:not(:last-child){margin-right:0}
+  .process-step:not(:last-child) .step-kpi::after,.process-step:not(:last-child) .step-name::after{display:none}
+  .flow-arrow{flex:0 0 34px;height:44px;position:relative;background:none;opacity:1;align-self:center;display:grid;place-items:center}
+  .flow-arrow::before{content:"";width:28px;height:28px;border-radius:10px;background:linear-gradient(135deg,rgba(0,103,184,.10),rgba(91,95,199,.12));box-shadow:0 8px 22px rgba(0,103,184,.12)}
+  .flow-arrow::after{content:"";position:absolute;width:10px;height:10px;border-top:2px solid #0067b8;border-right:2px solid #5b5fc7;transform:rotate(45deg);filter:drop-shadow(0 0 5px rgba(0,103,184,.35))}
+  .step-num,.step-name,.step-kpi{position:relative;z-index:2;display:block;margin-left:16px;margin-right:16px}
+  .step-num{margin-top:15px;color:#0067b8;font-weight:700;font-size:11px;line-height:1;letter-spacing:.12em;text-transform:uppercase}
+  .step-name{margin-top:10px;color:#0e1726;font-weight:700;line-height:1.18;font-size:17px;letter-spacing:-.01em}.step-kpi{margin-top:8px;margin-bottom:15px;color:#616161;font-size:12.5px;line-height:1.32;max-width:150px}
+  @keyframes flowShine{0%,64%{transform:translateX(-140%);opacity:0}72%{opacity:.55}100%{transform:translateX(140%);opacity:0}}
+  .status-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:28px;border-top:1px solid #e0e0e0;border-bottom:1px solid #e0e0e0}
+  .status-card{border:0;border-right:1px solid #e0e0e0;border-radius:0;background:#fff;padding:16px 18px}
+  .status-card:last-child{border-right:0}
+  .status-label{font-weight:700;color:#0e1726;margin-bottom:8px}.status-meta{font-size:13px;color:#616161;margin-bottom:10px;line-height:1.35}
+  .status-track{height:8px;border-radius:999px;background:#eff6fc;overflow:hidden}.status-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0067b8,#5b5fc7,#c239b3)}
+  @media(min-width:1180px){body[data-page="home"] .frontier-map{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  h3.sub{margin:38px 0 14px;padding:7px 0 7px 14px;border-left:3px solid var(--ms-cyan)}
+  h4.min{margin:24px 0 10px;color:#dbe7ff;padding-left:14px;border-left:2px solid var(--ms-purple)}
+  ul.list,ol.list{margin:14px 0;padding-left:26px}
+  ul.list li,ol.list li{margin:9px 0;padding-left:4px}
+  blockquote.quote{margin:10px 0;padding:10px 16px;background:rgba(80,230,255,.05);border-left:3px solid rgba(80,230,255,.5);
+    border-radius:0 10px 10px 0;color:#c4d4f2;font-size:14.5px}
+  .copy-card{margin:12px 0;border:1px solid #e0e0e0;border-radius:8px;background:#fff;overflow:hidden}
+  .copy-card.is-hidden{display:none}
+  .copy-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#f8fafc;border-bottom:1px solid #e0e0e0}
+  .copy-title{font-weight:700;color:#0e1726;font-size:14px}
+  .copy-btn{border:1px solid #c7d8ea;background:#fff;color:#0067b8;border-radius:6px;padding:6px 10px;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap}
+  .copy-btn:hover{background:#eff6fc}
+  .copy-btn.done{background:#dff6dd;border-color:#b7dfb4;color:#107c10}
+  .copy-body{padding:14px;white-space:pre-wrap;color:#424242;font-size:13.5px;line-height:1.55}
+  .stage-filter{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .filter-btn{border:1px solid #c7d8ea;background:#fff;color:#0067b8;border-radius:999px;padding:8px 12px;font:700 12px/1 inherit;cursor:pointer}
+  .filter-btn:hover{background:#eff6fc}
+  .filter-btn.on{background:#0067b8;border-color:#0067b8;color:#fff}
+  .chapter{padding:34px clamp(22px,3.6vw,48px)}
+
+  /* ---------- Web IQ inspired Microsoft product-page styling ---------- */
+  :root{
+    --bg:#fff; --ink:#0e1726; --muted:#616161; --soft:#8d8d8d;
+    --line:#e0e0e0; --line2:#c7d8ea; --glass:#fff; --glass2:#f7f9fc;
+    --ms-blue:#0067b8; --ms-cyan:#0078d4; --ms-purple:#5b5fc7; --ms-pink:#c239b3;
+  }
+  body{background:#fff;color:#262626;line-height:1.58}
+  .mesh{display:none}
+  .grid{background-image:linear-gradient(rgba(0,103,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,103,184,.045) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(#000,rgba(0,0,0,.08) 74%,transparent)}
+  header.site{background:rgba(255,255,255,.9);border-bottom:1px solid #e0e0e0;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+  .brand .tt b{color:#0e1726}.brand .tt span{color:#616161}
+  .nav a{color:#616161}.nav a:hover{background:#eff6fc;color:#0067b8}
+  .lang{background:#f7f9fc;border-color:#e0e0e0}.lang button{color:#616161}.lang button.on{background:#0067b8;color:#fff;box-shadow:none}
+  .logout-btn{background:#fff;border-color:#e0e0e0;color:#616161}.logout-btn:hover{background:#eff6fc;color:#0067b8}
+  .hero{text-align:left;padding-top:86px;padding-bottom:36px}
+  .eyebrow,.iq-eyebrow{border-color:#d6e9fb;background:#eff6fc;color:#0067b8;letter-spacing:.12em}
+  .hero h1{max-width:880px;margin:20px 0 18px;color:#0e1726;background:none;-webkit-background-clip:initial;background-clip:initial;animation:none;letter-spacing:-.03em;line-height:1.02;font-family:"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",Aptos,sans-serif;font-weight:700}
+  .hero .lead{max-width:760px;margin:0;color:#616161;font-size:clamp(17px,1.6vw,21px);line-height:1.5}
+  .chips{justify-content:flex-start;margin-top:28px}.chip{background:#fff;border-color:#e0e0e0;color:#262626;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .metrics{margin-top:26px}.metric{background:#fff;border-color:#e0e0e0;border-radius:8px;padding:24px;box-shadow:0 8px 24px rgba(14,23,38,.06)}
+  .metric::before{background:linear-gradient(135deg,#eff6fc,transparent 70%)}.metric .v{background:none;color:#0e1726;font-weight:700}.metric .l{color:#616161}
+  .metric .k{display:block;color:#0067b8;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+  .metric .d{color:#616161;font-size:13px;line-height:1.4;margin-top:8px}
+  body[data-page="home"] .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+  body[data-page="home"] .metric{min-height:118px;padding:20px}
+  body[data-page="home"] .metric .v{font-size:34px;line-height:1}
+  body[data-page="home"] .metric .l{font-size:14px;line-height:1.35;margin-top:12px}
+  .layout{gap:32px;margin-top:42px}.toc{background:#fff;border-color:#e0e0e0;border-radius:8px;box-shadow:0 8px 24px rgba(14,23,38,.06)}
+  body[data-page="home"] .layout,body[data-page="admin"] .layout{grid-template-columns:1fr} body[data-page="home"] .toc,body[data-page="admin"] .toc{display:none}
+  .toc h4{color:#616161}.toc a{color:#616161}.toc a:hover,.toc a.active{background:#eff6fc;color:#0067b8}
+  .intro-card,.chapter{background:#fff;border-color:#e0e0e0;border-radius:8px;box-shadow:0 10px 30px rgba(14,23,38,.07)}
+  .intro-card::before{background:linear-gradient(120deg,#eff6fc,transparent 48%)}
+  .intro-title{color:#0e1726;border-left-color:#0067b8;font-family:"Segoe UI Variable Display","Segoe UI",Aptos,sans-serif;font-weight:700}
+  .intro-tag{background:#eff6fc;border-color:#d6e9fb;color:#0067b8;font-weight:600}
+  .intro-summary-item{background:#f8fafc;border-color:#e0e0e0;color:#262626;box-shadow:none}
+  .intro-summary-item strong,.doc strong{color:#0e1726}
+  .chapter::after{display:none}.ch-eyebrow{color:#0067b8;letter-spacing:.13em}.ch-title{background:none;color:#0e1726;font-family:"Segoe UI Variable Display","Segoe UI",Aptos,sans-serif;font-weight:700;letter-spacing:-.02em}
+  h3.sub{color:#0e1726;border-left-color:#0067b8}h4.min{color:#262626;border-left-color:#5b5fc7}h5.xmin{color:#616161}
+  .doc p,.key-p{color:#424242}.key-p{background:#f8fafc;border-color:#e0e0e0;border-radius:8px}.key-label{color:#0e1726}
+  ul.list,ol.list{color:#424242}ol.list li::marker{color:#0067b8}ul.list li::marker{color:#5b5fc7}
+  blockquote.quote{background:#eff6fc;border-left-color:#0067b8;color:#424242;border-radius:0 8px 8px 0}
+  .check li{background:#f8fafc;border-color:#e0e0e0;color:#424242}.check li::before{background:#0067b8;box-shadow:none}
+  .iq-title{background:none;color:#0e1726;font-family:"Segoe UI Variable Display","Segoe UI",Aptos,sans-serif;font-weight:700;letter-spacing:-.02em}.iq-sub{color:#616161}
+  .iq-pillar{background:#fff;border-color:#e0e0e0;border-radius:8px;box-shadow:0 8px 24px rgba(14,23,38,.06)}.iq-pillar:hover{border-color:#c7d8ea;box-shadow:0 14px 32px rgba(14,23,38,.1)}
+  .iq-icon,.iq-rel-i{background:#f8fafc;border-color:#e0e0e0}.iq-name{color:#0e1726}.iq-tag{color:#616161}.iq-ctx{background:#eff6fc;border-top-color:#e0e0e0;color:#262626}
+  footer{border-top-color:#e0e0e0;color:#616161;background:#fff}
+  ::-webkit-scrollbar-thumb{background:#d1d1d1}
+
+  /* Frame every intro element so the opening summary reads as clear modules. */
+  .intro-card{display:grid;gap:16px;background:#fff;padding:24px clamp(20px,3vw,34px)}
+  .intro-card::before{display:none}
+  .intro-title{max-width:none;margin:0;padding:18px 20px;border:1px solid #c7d8ea;border-left:4px solid #0067b8;border-radius:8px;background:#eff6fc}
+  .intro-tags{margin-top:0;padding-left:0;gap:10px}
+  .intro-tag{min-height:36px;padding:8px 13px;border-radius:8px;background:#fff;border-color:#c7d8ea;color:#0e1726;box-shadow:0 1px 2px rgba(14,23,38,.04)}
+  .intro-summary{margin-top:0;gap:14px}
+  .intro-summary-item{min-height:82px;padding:18px 20px;border-radius:8px;border-left:4px solid #0067b8;background:#fff;box-shadow:0 1px 2px rgba(14,23,38,.04)}
+
+  /* Premium technology-gradient typography for key headings. */
+  .hero h1,.ch-title,.iq-title{
+    background:linear-gradient(110deg,#0e1726 0%,#0067b8 34%,#5b5fc7 62%,#c239b3 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero h1{filter:drop-shadow(0 8px 24px rgba(0,103,184,.12))}
+  .intro-title{
+    background:linear-gradient(#eff6fc,#eff6fc) padding-box,linear-gradient(110deg,#0067b8,#5b5fc7,#c239b3) border-box;
+    border-color:transparent;color:#0e1726;
+  }
+  h3.sub{
+    background:linear-gradient(110deg,#0e1726,#0067b8 72%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+
+  /* Floating gradient-border treatment for pillar cards. */
+  .iq-pillar,.frontier-branch{
+    position:relative;
+    border:1px solid transparent;
+    background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,rgba(0,103,184,.42),rgba(91,95,199,.34),rgba(194,57,179,.36)) border-box;
+    box-shadow:0 14px 36px rgba(14,23,38,.08),0 0 0 1px rgba(255,255,255,.78) inset;
+    animation:pillarFloat 7s ease-in-out infinite;
+  }
+  .iq-pillar::before,.frontier-branch::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(120deg,rgba(0,103,184,.07),transparent 38%,rgba(194,57,179,.08));
+    opacity:.78;
+  }
+  .iq-pillar>* , .frontier-branch>*{position:relative;z-index:1}
+  .iq-pillar:nth-child(2),.frontier-row:nth-child(2) .frontier-branch{animation-delay:-1.4s}
+  .iq-pillar:nth-child(3),.frontier-row:nth-child(3) .frontier-branch{animation-delay:-2.8s}
+  .iq-pillar:nth-child(4),.frontier-row:nth-child(4) .frontier-branch{animation-delay:-4.2s}
+  .frontier-row:nth-child(5) .frontier-branch{animation-delay:-5.6s}
+  .iq-pillar:hover,.frontier-branch:hover{transform:translateY(-5px);box-shadow:0 20px 46px rgba(0,103,184,.13),0 0 0 1px rgba(255,255,255,.9) inset}
+  @keyframes pillarFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @media(prefers-reduced-motion:reduce){.iq-pillar,.frontier-branch{animation:none}}
+
+  @media(max-width:1020px){ .iq-grid{grid-template-columns:repeat(2,1fr)} .intro-summary{grid-template-columns:1fr} .key-p{grid-template-columns:1fr;gap:8px} }
+  @media(max-width:1020px){
+    .head-in{align-items:flex-start}.head-actions{margin-left:auto}.menu-btn{display:inline-flex}.nav{display:none;position:absolute;left:16px;right:16px;top:68px;z-index:80;flex-direction:column;align-items:stretch;background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:8px;box-shadow:0 18px 50px rgba(14,23,38,.16)}
+    .nav.open{display:flex}.nav a{padding:12px 13px}.lang{align-self:flex-start}.logout-btn{align-self:flex-start}.brand .tt span{display:none}.hero{padding-top:44px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.layout{padding:0 16px}.frontier-row{grid-template-columns:1fr}.branch-grid,.stage-grid{grid-template-columns:1fr}
+    body[data-page="home"] .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    body[data-page="home"] .metric{min-height:100px;padding:16px}
+    body[data-page="home"] .frontier-map{grid-template-columns:1fr}
+    .page-visual{padding:0 16px}.visual-panel{padding:22px 18px}.visual-head{display:block}.visual-note{margin-top:10px}.process-flow{gap:10px;padding-top:16px}.process-step{flex:0 0 180px}.flow-arrow{flex-basis:28px}.status-board{grid-template-columns:1fr;border:1px solid #e0e0e0}.status-card{border-right:0;border-bottom:1px solid #e0e0e0}.status-card:last-child{border-bottom:0}
+  }
+  @media(max-width:560px){ .iq-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="mesh"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="grid"></div>
+
+<header class="site">
+  <div class="head-in">
+    <div class="brand">
+      <div class="logo"><b>AI</b></div>
+      <div class="tt" data-i18n="brandT"><b>Azure AI &amp; Copilot Playbook</b><span>Hong Kong SME&amp;C Channel</span></div>
+    </div>
+    <div class="head-actions">
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="topnav">Menu</button>
+      <nav class="nav" id="topnav"></nav>
+      <div class="lang" role="group" aria-label="language">
+        <button data-lang="sc">简体</button>
+        <button data-lang="tc">繁體</button>
+        <button data-lang="en" class="on">EN</button>
+      </div>
+      <button class="logout-btn" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="eyebrow" data-i18n="eyebrow">Microsoft Hong Kong SME&amp;C Channel Playbook</div>
+  <h1 data-i18n="title"></h1>
+  <p class="lead" data-i18n="lead"></p>
+  <div class="chips" id="chips"></div>
+</section>
+
+<section class="metrics" id="metrics"></section>
+
+<section class="page-visual" id="pagevisual"></section>
+
+<section class="iq" id="iqsection">
+  <div class="iq-eyebrow" data-i18n="iqEyebrow"></div>
+  <h2 class="iq-title" data-i18n="iqTitle"></h2>
+  <p class="iq-sub" data-i18n="iqSub"></p>
+  <div class="iq-grid" id="iqgrid"></div>
+</section>
+
+<div class="layout">
+  <aside class="toc"><h4 data-i18n="tocTitle">目录</h4><nav id="toc"></nav></aside>
+  <main class="doc" id="doc"></main>
+</div>
+
+<footer data-i18n="footer"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/cn2t.js"></script>
+<script>
+const UI = {
+  sc:{ title:"Azure AI & Copilot Agent 实战落地手册",
+    lead:"面向香港本地与跨境出海企业的可复制 AI 落地指南：30 分钟低代码验证、企业级 RAG 合规方案、10 大行业精细化模板，以及渠道成交话术与交付流程。",
+    eyebrow:"微软香港中小企渠道专属手册", brandT:'<b>Azure AI &amp; Copilot 手册</b><span>香港中小企渠道</span>',
+    tocTitle:"目录", footer:"© 2026 Azure AI Playbook · 为香港中小企渠道伙伴构建",
+    chips:["香港 PDPO 合规","30 分钟上线","Copilot Studio","Azure AI Foundry","10 大行业模板","跨境出海"],
+    metrics:[
+      {k:"覆盖章节数",v:"10",l:"完整落地章节",d:"成交 · 配置 · 实施 · 行业 · 验收 · 盈利"},
+      {k:"单次上线时长",v:"30 分钟",l:"低代码快速上线",d:"Copilot Studio 从创建到可用"},
+      {k:"行业模板总数",v:"10",l:"可复用行业方案",d:"香港本地 6 类 + 跨境出海 4 类"},
+      {k:"单伙伴日交付量",v:"5-10 家/日",l:"模板化后规模化交付",d:"每个伙伴每天可完成交付客户数"}
+    ],
+    iqEyebrow:"微软产品方向", iqTitle:"Microsoft IQ Platform", iqSub:"Web IQ 是 Microsoft IQ 平台四大基础（grounding）来源之一，与 Work IQ、Fabric IQ、Foundry IQ 共同为智能体提供上下文。",
+    chapter:"第 %s 章" },
+  en:{ title:"Azure AI & Copilot Agent Field Deployment Handbook",
+    lead:"A repeatable AI delivery guide for Hong Kong local and cross-border SME&C customers: 30-minute low-code validation, enterprise-grade compliant RAG, 10 industry templates, plus channel sales scripts and delivery workflow.",
+    eyebrow:"Microsoft Hong Kong SME&C Channel Playbook", brandT:'<b>Azure AI &amp; Copilot Playbook</b><span>Hong Kong SME&amp;C Channel</span>',
+    tocTitle:"Contents", footer:"© 2026 Azure AI Playbook · Built for Hong Kong SME&C channel partners",
+    chips:["PDPO Compliant","Live in 30 min","Copilot Studio","Azure AI Foundry","10 Industry Templates","Cross-border"],
+    metrics:[
+      {k:"What this number is",v:"10",l:"Playbook chapters",d:"Sales, setup, delivery, industries, acceptance, and profit model"},
+      {k:"Time to launch",v:"30 min",l:"Low-code go-live",d:"Copilot Studio from build to usable demo"},
+      {k:"Template coverage",v:"10",l:"Industry templates",d:"6 Hong Kong local industries + 4 cross-border industries"},
+      {k:"Delivery throughput",v:"5-10/day",l:"Per partner capacity",d:"Daily customer deliveries per partner after templating"}
+    ],
+    iqEyebrow:"Microsoft Product Direction", iqTitle:"Microsoft IQ Platform", iqSub:"Web IQ is one of four grounding sources in the Microsoft IQ platform — together with Work IQ, Fabric IQ and Foundry IQ, they ground your agents in context.",
+    chapter:"Chapter %s" }
+};
+
+const PAGE = {
+  nav:{
+    en:[['home','Transformation Home'],['sales-pitch','AI Sales Pitch'],['recruitment-playbook','Reseller Recruitment']],
+    sc:[['home','转型首页'],['sales-pitch','AI 销售话术'],['recruitment-playbook','经销商招募']],
+    tc:[['home','轉型首頁'],['sales-pitch','AI 銷售話術'],['recruitment-playbook','經銷商招募']],
+    admin:[['admin','Admin']]
+  },
+  home:{
+    en:{eyebrow:'Partner Management',title:'Partner Frontier Transformation',lead:'A partner transformation path from capability build to AI solution build, tech intensity, secure data foundation and measurable business impact.',chips:['Capability Build','AI Solution Build','Tech Intensity Engine','Secure AI & Data Foundation','Growth & Business Impact'],metrics:[['5','transformation pillars'],['2','active playbooks'],['4','readiness levels'],['Weekly','pipeline governance cadence']]},
+    sc:{eyebrow:'伙伴管理',title:'Partner Frontier Transformation',lead:'围绕能力建设、AI 方案构建、技术强度、安全数据基础与业务增长，设计总代与经销商可执行的伙伴转型路径。',chips:['能力建设','AI 方案构建','技术强度引擎','安全 AI 与数据基础','增长与业务影响'],metrics:[['5','转型支柱'],['2','已上线 Playbook'],['4','就绪等级'],['每周','Pipeline 治理节奏']]}
+  },
+  recruitment:{
+    en:{eyebrow:'Partner Management Playbook',title:'Recruiting New Resellers: Operating Playbook',lead:'A Microsoft-aligned operating motion for distributors to identify, recruit, enable and manage new resellers with clear governance and stage KPIs.',chips:['Partner profiling','Connection motion','Sales pitch','Tech pitch','Events','Pipeline & leads'],metrics:[['6','recruitment stages'],['30 days','first activation window'],['70%+','profile completeness target'],['Weekly','lead and pipeline review']]},
+    sc:{eyebrow:'总代伙伴管理 Playbook',title:'总代招募新经销商流程 Playbook',lead:'参考微软伙伴管理最佳实践，帮助总代完成伙伴画像、建联、销售与技术 Pitch、活动激活、Pipeline 和 Leads 管理，并用阶段指标驱动转化。',chips:['伙伴画像','建联流程','Sales Pitch','Tech Pitch','活动安排','Pipeline 与 Leads'],metrics:[['6','招募阶段'],['30 天','首次激活窗口'],['70%+','画像完整度目标'],['每周','商机与管道复盘']]}
+  },
+  admin:{
+    en:{eyebrow:'Superadmin Console',title:'Portal Administration',lead:'Approve registered users, review login activity, and configure page content through a controlled JSON override.',chips:['User approval','Login events','Content configuration','Portal governance'],metrics:[['Pending','approval queue'],['Users','registered profiles'],['Events','login audit'],['JSON','content override']]},
+    sc:{eyebrow:'超级管理员控制台',title:'门户管理后台',lead:'审批注册用户、查看登录活动，并通过受控 JSON 配置调整站点页面内容。',chips:['用户审批','登录事件','内容配置','门户治理'],metrics:[['待审批','注册队列'],['用户','注册画像'],['事件','登录审计'],['JSON','内容覆盖配置']]}
+  }
+};
+
+const HOME_BRANCHES = [
+  {id:'capability', zh:'能力建设', en:'Capability Build', items:[['Frontier Capability System','Frontier Engineer Badge / Specialization; multi-domain capability across AI Apps, Fabric, Security, Identity'],['Skilling System','Certification Ready, Sales Ready, Tech Deal Ready, Project Ready']]},
+  {id:'solution', zh:'AI 方案构建', en:'AI Solution Build', items:[['Agent / Copilot-first Offer Strategy','2-3 AI agent use cases; 1-2 Copilot specialization scenarios; 1 data + AI integration'],['Offer Commercialization & Activation','Standard architecture, reference cases, repeatable deployment model, Marketplace publishing']]},
+  {id:'tech', zh:'技术强度引擎', en:'Tech Intensity Engine', items:[['Partner Tech Engine','Service hub, hackathon / bootcamp / workshop, partner CoE / AI factory'],['Customer Engagement Engine','Copilot workshop, Azure migration, security assessment']]},
+  {id:'secure', zh:'安全 AI 与数据基础', en:'Secure AI & Data Foundation', items:[['Secure AI posture','Purview data posture, AI security baseline, Zero Trust for AI'],['Copilot readiness','Tenant readiness, identity hygiene, data governance']]},
+  {id:'growth', zh:'增长与业务影响', en:'Growth & Business Impact', items:[['Growth Engine','RFY, ACR growth, Copilot seats, AI workload consumption, Marketplace revenue'],['Governance cadence','Monthly business review, co-sell motion, partner-led growth scorecard']]}
+];
+
+const R = [
+ {t:'ch',id:'r1',zh:'第一阶段：伙伴建联与目标池建立',en:'Stage 1 · Partner connection and target-pool build',navZh:'建联',navEn:'Connect'},
+ {t:'p',zh:'总代先建立目标伙伴池，优先选择已服务中小企业客户、有行业资源、有基础云服务能力或愿意转型 AI/Copilot 的经销商。建联动作要从“卖授权”升级为“共同开拓 AI 增量市场”。',en:'The distributor first builds a target partner pool, prioritizing resellers that already serve SME&C customers, own industry relationships, have basic cloud capability, or are willing to transform toward AI/Copilot. The motion should shift from selling licenses to jointly creating AI growth.'},
+ {t:'ol',zh:['梳理现有经销商、ISV、本地 IT 服务商、行业顾问、商协会资源','通过 LinkedIn、行业活动、客户转介绍和微软生态活动进行初次触达','建联话术聚焦业务增长：Copilot 席位、Azure AI 消耗、行业 AI 场景和服务收入'],en:['Map existing resellers, ISVs, local IT service providers, industry consultants and associations','Use LinkedIn, industry events, customer referrals and Microsoft ecosystem activities for first contact','Anchor the message on growth: Copilot seats, Azure AI consumption, industry AI scenarios and service revenue']},
+ {t:'ch',id:'r2',zh:'第二阶段：伙伴画像整理与分层',en:'Stage 2 · Partner profiling and segmentation',navZh:'画像',navEn:'Profile'},
+ {t:'p',zh:'参考微软伙伴管理方法，画像不只看销售规模，还要看行业覆盖、技术就绪、客户关系、交付能力、合规意识和 Marketplace / Co-sell 潜力。',en:'Following Microsoft partner-management practice, profiling should not only measure sales scale. It should assess industry coverage, technical readiness, customer relationships, delivery capability, compliance awareness and Marketplace / co-sell potential.'},
+ {t:'ul',zh:['Tier A：有行业客户与技术团队，可直接发展 AI Agent / Copilot 方案伙伴','Tier B：有 SME&C 客户但技术弱，适合作为 Sales Ready + 低代码交付伙伴','Tier C：仅有渠道资源，需要先做基础培训与联合拜访验证'],en:['Tier A: owns industry customers and technical team; ready for AI Agent / Copilot solution motion','Tier B: owns SME&C customers but weak in technology; suitable for Sales Ready + low-code delivery','Tier C: mainly has channel resources; start with baseline training and joint-call validation']},
+ {t:'ch',id:'r3',zh:'第三阶段：Sales Pitch 与商业模型确认',en:'Stage 3 · Sales pitch and commercial model',navZh:'Sales Pitch',navEn:'Sales Pitch'},
+ {t:'p',zh:'Sales Pitch 要让伙伴理解为什么现在做 AI：从 Copilot 席位、AI 场景服务费、Azure 消耗、续约运维和行业模板复用中形成复合收入。',en:'The sales pitch must make partners understand why AI now: compound revenue comes from Copilot seats, AI scenario services, Azure consumption, renewals/managed services and reusable industry templates.'},
+ {t:'ol',zh:['用 3 个典型客户场景解释：零售客服、贸易询盘、财税合规问答','演示从客户痛点到报价、PoC、上线、续约的闭环','明确伙伴收益：一次性实施费 + 月度运维 + Microsoft 云产品增长'],en:['Explain three typical customer scenarios: retail service, trade inquiries, finance/tax compliance Q&A','Demo the closed loop from pain point to quote, PoC, go-live and renewal','Clarify partner economics: implementation fee + monthly service + Microsoft cloud growth']},
+ {t:'ch',id:'r4',zh:'第四阶段：Tech Pitch、PoC 与交付就绪',en:'Stage 4 · Tech pitch, PoC and delivery readiness',navZh:'Tech Pitch',navEn:'Tech Pitch'},
+ {t:'p',zh:'Tech Pitch 重点不是讲复杂技术，而是让伙伴掌握可复制架构：Copilot Studio 快速验证、Azure AI Foundry 进阶智能体、Fabric 数据底座、Purview / Entra 安全治理。',en:'The tech pitch should not over-explain complexity. It should teach a repeatable architecture: Copilot Studio for rapid validation, Azure AI Foundry for advanced agents, Fabric as the data foundation, and Purview / Entra for governance.'},
+ {t:'check',zh:['完成 1 个 30 分钟低代码 Demo','完成 1 个行业知识库上传与测试','完成权限、审计、数据边界说明','输出可复用 PoC 清单和报价模板'],en:['Complete one 30-minute low-code demo','Complete one industry knowledge-base upload and test','Explain permissions, audit and data boundary','Produce reusable PoC checklist and quote template']},
+ {t:'ch',id:'r5',zh:'第五阶段：活动安排与伙伴激活',en:'Stage 5 · Event planning and partner activation',navZh:'活动',navEn:'Events'},
+ {t:'p',zh:'活动应采用“小规模、高意向、可跟进”的节奏，而不是一次性大型宣讲。建议用 Webinar 引流、Workshop 深挖、Bootcamp 训练、联合客户拜访推动真实机会。',en:'Events should be small, high-intent and follow-up ready, rather than one-off large presentations. Use webinars for awareness, workshops for discovery, bootcamps for readiness, and joint customer calls for real opportunities.'},
+ {t:'ol',zh:['第 1 周：伙伴招募说明会 + AI 商机市场教育','第 2 周：Sales Pitch 工作坊，完成客户场景匹配','第 3 周：Tech Bootcamp，完成 Demo 和 PoC 训练','第 4 周：联合客户邀约，生成首批 Pipeline'],en:['Week 1: recruitment briefing + AI opportunity education','Week 2: sales-pitch workshop and customer-scenario matching','Week 3: tech bootcamp with demo and PoC training','Week 4: joint customer invitation to generate first pipeline']},
+ {t:'ch',id:'r6',zh:'第六阶段：Pipeline、Leads 与阶段考核指标',en:'Stage 6 · Pipeline, leads and stage KPIs',navZh:'Pipeline',navEn:'Pipeline'},
+ {t:'p',zh:'微软伙伴管理强调节奏化业务复盘：所有 Leads 必须有来源、行业、场景、客户痛点、下一步动作、预计金额和预计关闭时间。总代每周推动 Pipeline Review，每月做伙伴业务回顾。',en:'Microsoft partner management emphasizes disciplined business rhythm: every lead needs source, industry, scenario, customer pain, next action, estimated value and expected close date. The distributor runs weekly pipeline review and monthly partner business review.'},
+ {t:'table',headers:['Stage','Primary KPI','Exit criteria'],rows:[['Connect','20+ target partners / month','Meeting accepted and ICP fit confirmed'],['Profile','70%+ complete partner profile','Tier assigned and owner nominated'],['Sales Ready','80% pass pitch rehearsal','Partner can explain customer pain, offer and commercial model'],['Tech Ready','1 reusable demo completed','PoC checklist, architecture and data boundary ready'],['Activation','2+ customer activities / partner / month','Named leads created with next action'],['Pipeline','30%+ lead-to-PoC conversion','Weekly CRM hygiene and monthly business review completed']]}
+];
+
+const C = [
+ {t:"sub", zh:"适配香港本地企业 + 跨境出海企业 ｜ 零门槛落地 ｜ 可批量复制 ｜ 高转化销售话术 ｜ 全行业精细化场景", en:"For HK local + cross-border SME&C customers · zero-barrier rollout · batch-replicable · high-conversion sales scripts · industry-specific scenarios"},
+ {t:"q", zh:"适用对象：微软香港 CSP/MSP 渠道伙伴、中小微企业生态合作伙伴", en:"Audience: Microsoft Hong Kong CSP/MSP channel partners and SME&C ecosystem partners"},
+ {t:"q", zh:"核心亮点：香港企业专属成交话术、香港本地 6 大行业 + 跨境出海 4 大行业精细化落地方案", en:"Highlights: HK-specific closing scripts; detailed playbooks for 6 HK local + 4 cross-border industries"},
+ {t:"q", zh:"落地模式：低代码极速验证（30 分钟上线）+ 专业代码企业级 RAG 智能体（合规/数据/跨境深度应用）", en:"Delivery model: low-code rapid validation (live in 30 min) + pro-code enterprise RAG agents (compliance / data / cross-border depth)"},
+ {t:"q", zh:"核心价值：解决渠道伙伴拓客难、成交弱、场景模糊、无法规模化交付的痛点", en:"Core value: solves partners' pain of hard prospecting, weak closing, vague scenarios and non-scalable delivery"},
+
+ {t:"ch", id:"ch0", zh:"第零章 FY27 销售 Pitch 快速上手包", en:"Chapter 0 · FY27 Sales Pitch Quick-Start Kit", navZh:"Pitch 快速包", navEn:"Pitch Kit"},
+ {t:"sub", zh:"0.1 一句话定位（先讲清楚你卖的是什么）", en:"0.1 One-line positioning (state clearly what you sell first)"},
+ {t:"p", zh:"我们不是在卖一套聊天机器人，而是在帮客户建立一台**可复用的增长引擎**：从 capability（能力）到 offer（可销售方案），再到 readiness gate（合规与数据就绪），最终转化为 customer win 和可衡量营收信号。", en:"We are not selling a chatbot. We are helping the customer build a **repeatable growth engine**: capability to offer, offer to readiness gate (security/data/compliance), then to customer wins and measurable revenue signals."},
+ {t:"sub", zh:"0.2 客户会议 15 分钟标准结构", en:"0.2 Standard 15-minute customer meeting structure"},
+ {t:"ol", zh:["第 1-2 分钟：业务痛点开场（成本、人手、时差、合规）","第 3-6 分钟：场景确认（先锁 1-2 个高频场景）","第 7-9 分钟：ROI 粗算（人工成本、丢单率、响应速度）","第 10-12 分钟：交付方案（低代码或专业代码 + 时间线）","第 13-14 分钟：风险控制（PDPO、权限、数据边界）","第 15 分钟：成交收口（锁定下一步与责任人）"],
+   en:["Minute 1-2: pain-led opening (cost, headcount, time-zone, compliance)","Minute 3-6: scenario confirmation (lock 1-2 high-frequency scenarios first)","Minute 7-9: quick ROI math (labor cost, lost inquiries, response speed)","Minute 10-12: delivery proposal (low-code or pro-code + timeline)","Minute 13-14: risk control (PDPO, permissions, data boundaries)","Minute 15: close with next step and named owners"]},
+ {t:"sub", zh:"0.3 90 秒开场话术（可直接复述）", en:"0.3 90-second opening script (ready to use)"},
+ {t:"p", zh:"今天我不讲复杂技术，我只讲经营结果。多数香港中小企现在面临同样问题：人力贵、响应慢、经验留不住、合规风险高。我们会先从您最常见的 1-2 个场景入手，在 30 分钟内做出可验证版本，让您看到是否能马上降低人工成本、提升接单速度，并把业务知识沉淀成公司资产。若结果达标，再按阶段扩展到高客单的专业代码场景。", en:"I will not start with technology; I will start with operating outcomes. Most SME&C businesses in Hong Kong face the same issues: expensive labor, slow response, know-how leakage, and compliance pressure. We start from your top 1-2 frequent scenarios, build a verifiable version in 30 minutes, and prove immediate impact on cost, response speed, and knowledge retention. If results meet the bar, we scale in phases to high-value pro-code scenarios."},
+ {t:"sub", zh:"0.4 需求发现 8 问（销售必问）", en:"0.4 Eight discovery questions every seller should ask"},
+ {t:"ol", zh:["目前最耗人力、最重复的三类问题是什么？","客户最常在什么时段咨询？是否存在明显时差丢单？","哪些流程最怕出错（报价、合同、报关、税务、售后）？","现在知识主要掌握在谁手里？人员流动风险多大？","当前每月客服/行政相关人力成本约多少？","哪些业务数据必须留在香港、不可跨境？","如果先做试点，您最希望 30 天内看到哪 2 个结果？","谁是项目 owner，谁能拍板预算与上线时间？"],
+   en:["What are the top 3 repetitive workflows consuming headcount today?","At what hours do most inquiries arrive? Is there clear time-zone loss?","Which workflows are most error-sensitive (quote, contract, customs, tax, after-sales)?","Who currently holds critical know-how, and how high is turnover risk?","What is your monthly labor cost for customer support/admin operations?","Which data must stay in Hong Kong and never cross border?","If we run a pilot first, what 2 outcomes must be seen in 30 days?","Who is the project owner and who approves budget/timeline?"]},
+ {t:"sub", zh:"0.5 ROI 快速算式（现场可讲）", en:"0.5 Quick ROI framing (for live meetings)"},
+ {t:"ul", zh:["人工成本节省 = 可替代岗位数 × 岗位年成本（香港常见区间 25-60 万港币/年）","增量收入 = 被承接的夜间/节假日询盘 × 平均转化率 × 客单价","风险下降价值 = 合规差错减少 × 平均修复成本（罚款、补报、重工）","建议口径：先看 30 天试点 ROI，再决定是否扩展"],
+   en:["Labor savings = replaceable roles x annual role cost (typical HK range: HK$250k-600k/year)","Incremental revenue = recovered night/holiday inquiries x conversion rate x average deal size","Risk-reduction value = compliance errors avoided x average remediation cost (fines/refiling/rework)","Recommended framing: evaluate 30-day pilot ROI first, then decide expansion"]},
+ {t:"sub", zh:"0.6 方案与价格话术（简洁可成交）", en:"0.6 Packaging and pricing talk track (simple and close-ready)"},
+ {t:"ol", zh:["低代码：30 分钟可上线，适合快速验证与批量交付（约 5000-10000 港币/单）","专业代码：适合高合规与复杂数据场景（约 20000-50000 港币/单）","统一原则：先低风险试点，再按业务价值扩展范围","每次会议都要讲清：交付边界、验收标准、续约服务"],
+   en:["Low-code: live in 30 minutes, ideal for fast validation and scaled rollout (about HK$5,000-10,000/project)","Pro-code: for high-compliance and complex-data use cases (about HK$20,000-50,000/project)","Core principle: start with low-risk pilot, then expand by proven business value","In every meeting, clarify scope boundary, acceptance criteria, and renewal service"]},
+ {t:"sub", zh:"0.7 高频异议升级应答", en:"0.7 Upgraded objection handling"},
+ {t:"min", zh:"异议：我们团队没 IT，后续维护会很麻烦", en:"Objection: We have no IT team; maintenance will be difficult"},
+ {t:"p", zh:"应答：交付的是标准化方案，不是研发项目。日常更新主要是业务文档和规则维护，渠道方提供运维支持，客户不需要自建 IT 团队。", en:"Reply: this is a standardized delivery model, not a custom R&D project. Daily updates are mainly business-document and rule updates. The channel partner provides managed support, so no internal IT team is required."},
+ {t:"min", zh:"异议：我们担心数据外流和合规风险", en:"Objection: We worry about data leakage and compliance"},
+ {t:"p", zh:"应答：方案按香港 PDPO 设计，默认租户隔离、权限分级、操作审计和数据边界控制；跨境相关问答仅引用企业内部已备案资料。", en:"Reply: the solution is designed for HK PDPO by default: tenant isolation, role-based access, audit trail, and strict data boundaries. Cross-border compliance answers are grounded only in your approved internal sources."},
+ {t:"min", zh:"异议：先做会不会浪费预算", en:"Objection: Will a pilot waste budget"},
+ {t:"p", zh:"应答：我们用阶段式投入，先做 30 天试点并对齐验收指标；达到指标再扩展，没达到就停在试点，控制试错成本。", en:"Reply: we use phased investment. Start with a 30-day pilot and predefined acceptance KPIs. Scale only if KPIs are met; otherwise stop at pilot stage to control risk."},
+ {t:"sub", zh:"0.8 成交收口与会后跟进模板", en:"0.8 Closing and post-meeting follow-up template"},
+ {t:"ol", zh:["今天确认 4 件事：场景、负责人、时间线、验收指标","48 小时内发出一页纸方案：场景范围、架构、交付步骤、预算区间","下一次会议目标：完成数据清单与试点启动（而不是继续泛泛讨论）","会后邮件模板关键句：'我们将用 30 天验证两个业务结果，并按结果决定是否扩展'"],
+   en:["Confirm 4 items today: scenario, owner, timeline, acceptance KPIs","Send a one-pager within 48 hours: scope, architecture, delivery steps, budget range","Target of next meeting: finalize data checklist and launch pilot (not another generic discussion)","Key follow-up line: 'We will validate two business outcomes in 30 days, then decide scale based on evidence.'"]},
+ {t:"sub", zh:"0.9 销售一页纸（Offer One-Pager）必填字段", en:"0.9 Required fields for the Offer One-Pager"},
+ {t:"tablel", zh:{headers:["字段","填写标准","客户能听懂的说法"], rows:[
+   ["目标场景","只选 1-2 个高频痛点场景","我们先解最痛、最常发生的问题"],
+   ["交付边界","明确做什么/不做什么","这次先做可快速见效的范围"],
+   ["架构与安全","写清数据来源、权限与审计","数据留在香港，权限可管、记录可查"],
+   ["验收指标","2-3 个量化结果","30 天后看这几个数字是否改善"],
+   ["商业模型","一次性费用 + 续约运维","先小投入验证，再按效果扩展"],
+   ["下一步动作","负责人 + 日期 + 输出物","每一步都有 owner 和截止日期"]
+ ]}, en:{headers:["Field","How to define it","Customer-friendly wording"], rows:[
+   ["Target scenario","Pick only 1-2 high-frequency pain points","We solve the most painful and frequent problem first"],
+   ["Scope boundary","Clearly state in-scope vs out-of-scope","This phase focuses on fast, visible impact"],
+   ["Architecture and security","Define data source, access control, and audit","Data stays in HK, access is controlled, actions are traceable"],
+   ["Acceptance KPIs","Set 2-3 measurable outcomes","After 30 days, we judge by these numbers"],
+   ["Commercial model","One-time implementation + renewal support","Start small to prove value, then scale by evidence"],
+   ["Next actions","Named owner + date + deliverable","Every step has an owner and deadline"]
+ ]}},
+ {t:"sub", zh:"0.10 按客户类型的 3 分钟 Pitch（可一键复制）", en:"0.10 Three-minute pitch by customer type (copy-ready)"},
+ {t:"copy", zhTitle:"零售 / 餐饮（快节奏门店）", enTitle:"Retail / F&B (high-speed storefront)",
+   zh:"开场：\n你们最大的压力不是没有客人，而是高峰时段接不住客流、非营业时间接不住询单。\n\n我们做法：\n先用低代码把会员活动、菜单/商品问答、门店规则做成 7x24 三语助手，30 分钟上线可验证。\n\n结果指标（30 天）：\n1) 响应时间下降\n2) 高峰人工压力下降\n3) 夜间询单承接率提升\n\n收口：\n今天先锁 1 家门店 + 1 个高频场景，48 小时内出一页纸方案，下周启动试点。",
+   en:"Opening:\nYour biggest issue is not traffic volume, but missed demand during peak hours and after business hours.\n\nOur approach:\nStart with a low-code tri-lingual assistant for promotions, menu/product Q&A, and store policies. Go live in 30 minutes for validation.\n\n30-day success KPIs:\n1) faster response time\n2) lower peak-hour staffing pressure\n3) higher night-time inquiry capture\n\nClose:\nLet us lock one store and one high-frequency scenario today. We send a one-pager in 48 hours and start pilot next week."},
+ {t:"copy", zhTitle:"会计师楼 / 律所（高合规）", enTitle:"Accounting / Law firm (high compliance)",
+   zh:"开场：\n你们不是缺工具，而是缺一套在合规前提下可持续放大的知识处理能力。\n\n我们做法：\n用专业代码方案把税务、法规、合同知识接入私有检索与审计流程，所有回答可追溯来源。\n\n结果指标（30-60 天）：\n1) 条款检索与比对时间下降\n2) 合规答复一致性提升\n3) 重复性文件处理效率提升\n\n收口：\n今天先定 2 类文件和 1 条审计标准，先做小范围 PoC，达标再扩大。",
+   en:"Opening:\nYou do not lack tools. You need scalable knowledge handling under strict compliance controls.\n\nOur approach:\nUse a pro-code architecture to ground tax/legal/contract knowledge in private retrieval with full auditability and source traceability.\n\n30-60 day KPIs:\n1) reduced clause retrieval/comparison time\n2) improved consistency of compliance responses\n3) better efficiency for repetitive document processing\n\nClose:\nToday we lock two document categories and one audit rule. Start with a scoped PoC, then expand only after KPI pass."},
+ {t:"copy", zhTitle:"跨境 B2B 外贸（时差 + 询盘）", enTitle:"Cross-border B2B trade (time-zone + inquiries)",
+   zh:"开场：\n你们的隐性损失主要来自时差：香港下班后，询盘没有被及时承接。\n\n我们做法：\n先上 24 小时询盘助手，覆盖 MOQ、报价、交期、物流规则；再接入历史报价数据做智能核价。\n\n结果指标（30 天）：\n1) 夜间询盘承接率\n2) 报价周转时间\n3) 跟单重复工作量\n\n收口：\n先挑 1 条产品线试点，对照试点前后数据，达标就复制到全品类。",
+   en:"Opening:\nYour hidden loss is mostly time-zone leakage: inquiries arrive when HK teams are offline.\n\nOur approach:\nPhase 1: 24-hour inquiry assistant for MOQ, quote, lead time, and logistics rules.\nPhase 2: connect historical quote data for AI price validation.\n\n30-day KPIs:\n1) night inquiry capture rate\n2) quote turnaround time\n3) reduction in repetitive merchandiser workload\n\nClose:\nRun pilot on one product line first. If pre/post metrics improve, replicate across categories."},
+ {t:"copy", zhTitle:"渠道伙伴招募会议（对经销商讲）", enTitle:"Channel partner recruitment meeting",
+   zh:"开场：\n我们不是邀请你来多参加一次培训，而是一起建立可复制、可成交、可交付的 AI 业务引擎。\n\n合作框架：\n1) capability：补齐 badge / specialization / project-ready\n2) offer：锁 2-3 个可卖场景 + 一页纸方案\n3) readiness：过安全与数据门槛\n4) win：落第一批客户并映射到 ACR/CSP/Copilot 指标\n\n收口：\n今天确认 owner、时间表、第一批客户目标，周会只看四件事：能力有没有进、方案有没有进、阻塞有没有解、商业结果有没有更清楚。",
+   en:"Opening:\nThis is not another training invitation. We are building a repeatable AI growth engine together: sellable, deliverable, and measurable.\n\nOperating model:\n1) capability: badge/specialization/project-ready progression\n2) offer: 2-3 sellable scenarios + one-pager\n3) readiness: security and data gate pass\n4) win: first customer outcomes mapped to ACR/CSP/Copilot metrics\n\nClose:\nConfirm owner, timeline, and first-customer targets today. Weekly review tracks only 4 signals: capability movement, offer movement, blocker removal, business impact clarity."},
+ {t:"sub", zh:"0.11 销售口袋版（中英双语）", en:"0.11 Pocket version for sellers (CN + EN)"},
+ {t:"copy", zhTitle:"中文口袋版（60 秒）", enTitle:"Chinese Pocket Script (60 sec)",
+  zh:"我们先不谈技术，先谈三个经营结果：\n第一，降本：把重复性问答和文书工作交给 AI；\n第二，增效：把夜间和节假日询盘接回来；\n第三，降风险：用可审计、可追溯的方式处理合规内容。\n\n今天只做一件事：锁定 1-2 个高频场景，30 天内用数字验证结果；达标就扩展，不达标就停在试点，风险可控。", en:"We start with business outcomes, not technology: cut cost, improve response, and reduce compliance risk.\n\nToday we lock 1-2 high-frequency scenarios and validate with numbers in 30 days. If KPIs pass, we scale; if not, we stop at pilot stage. Risk remains controlled."},
+ {t:"copy", zhTitle:"English pocket version (60 sec)", enTitle:"English pocket version (60 sec)",
+   zh:"我们先对齐三项结果：更低运营成本、更快客户响应、更强合规控制。\n\n第一步：锁定 1-2 个高频场景。\n第二步：以明确 KPI 跑 30 天试点。\n第三步：只有指标达标才扩展。\n\n这是低风险、以结果为依据的落地方式，不是一次性大改造项目。",
+   en:"We focus on three outcomes first: lower operating cost, faster customer response, and stronger compliance control.\n\nStep 1: choose 1-2 high-frequency scenarios.\nStep 2: run a 30-day pilot with clear KPIs.\nStep 3: scale only when metrics prove value.\n\nThis is a low-risk, evidence-based rollout, not a big-bang IT project."},
+ {t:"sub", zh:"0.12 行业 × 成熟度三层话术（初谈 / PoC / 商务谈判）", en:"0.12 Industry x maturity scripts (Initial / PoC / Commercial)"},
+ {t:"tablel", zh:{headers:["成熟度","会议目标","销售重点"], rows:[
+   ["初谈","确认痛点与优先场景","只谈业务结果，不谈技术细节"],
+   ["PoC","锁定验收指标与边界","明确 30 天 KPI、责任人、资料清单"],
+   ["商务谈判","确定方案与商业模型","一次性交付 + 续约运维 + 扩展节奏"]
+ ]}, en:{headers:["Maturity","Meeting objective","Sales focus"], rows:[
+   ["Initial","Confirm pain and priority scenarios","Lead with business outcomes, not architecture"],
+   ["PoC","Lock KPI and scope boundary","Define 30-day KPI, owner, and data checklist"],
+   ["Commercial","Finalize package and commercial model","Implementation fee + renewal support + expansion plan"]
+ ]}},
+ {t:"copy", zhTitle:"零售 / 餐饮：三层话术", enTitle:"Retail / F&B: three-level script",
+   zh:"【初談】\n你現在最大的損失不是沒客流，而是高峰與非營業時間的服務斷點。我們先從活動問答與門店規則兩個場景做 30 分鐘驗證。\n\n【PoC】\n這 30 天我們只看三個數字：回覆速度、高峰壓力、夜間承接率。資料範圍先限制在菜單、活動、門店政策。\n\n【商務談判】\n先上低代碼標準包，通過驗收後再擴到會員分層、庫存聯動與進階客服。採分階段投入，避免一次性大成本。",
+   en:"[Initial]\nYour biggest loss is service gaps at peak hours and after business hours, not lack of traffic. We start with two scenarios for a 30-minute validation.\n\n[PoC]\nIn 30 days, we track only three KPIs: response speed, peak-hour pressure, and night inquiry capture. Scope is limited to menu, promotions, and store policy.\n\n[Commercial]\nStart with a standard low-code package. Expand to membership segmentation and advanced operations only after KPI pass. Phased investment keeps risk low."},
+ {t:"copy", zhTitle:"会计师楼 / 律所：三层话术", enTitle:"Accounting / Law firm: three-level script",
+   zh:"【初談】\n你們的核心不是聊天效率，而是合規品質與交付一致性。我們先選兩類高頻文件，建立可追溯問答。\n\n【PoC】\n試點只處理已批准資料，並落地審計軌跡。30-60 天看三個結果：檢索效率、答覆一致性、重工率下降。\n\n【商務談判】\n合同中寫清資料邊界、權限分級、審計保留與響應 SLA。商業模式採『基礎交付 + 季度優化 + 年度續約』。",
+   en:"[Initial]\nYour priority is compliance quality and delivery consistency, not generic chat speed. We start with two high-frequency document categories and source-grounded responses.\n\n[PoC]\nPilot runs only on approved datasets with full audit trail. In 30-60 days we measure retrieval efficiency, response consistency, and rework reduction.\n\n[Commercial]\nContract terms define data boundary, role-based access, audit retention, and support SLA. Commercial model: base implementation + quarterly optimization + annual renewal."},
+ {t:"copy", zhTitle:"跨境 B2B 外贸：三层话术", enTitle:"Cross-border B2B trade: three-level script",
+   zh:"【初談】\n你們的隱性損失主要在時差與重複詢盤。先把 MOQ、報價、交期、物流條款做成 24 小時標準回覆。\n\n【PoC】\n30 天內只驗證三件事：夜間詢盤承接率、報價周轉時間、跟單重複工時。先選一條產品線，避免範圍失控。\n\n【商務談判】\n第一階段做詢盤與報價；第二階段接歷史報價做智能核價；第三階段接合同與報關文件自動化，按結果逐級擴展。",
+   en:"[Initial]\nYour hidden loss comes from time-zone leakage and repetitive inquiries. Start with 24-hour standard responses for MOQ, quote, lead time, and logistics terms.\n\n[PoC]\nIn 30 days validate three KPIs only: night inquiry capture, quote turnaround, and repetitive merchandiser workload. Pilot one product line first.\n\n[Commercial]\nPhase 1 covers inquiry and quoting. Phase 2 adds AI price validation from historical data. Phase 3 extends to contract/customs automation. Scale by evidence, step by step."},
+ {t:"sub", zh:"0.13 现场速查模式（可筛选 + 一键复制）", en:"0.13 Live quick lookup mode (filter + copy)"},
+ {t:"filter"},
+ {t:"copy", tags:["initial","retail"], zhTitle:"初谈｜零售 / 餐饮", enTitle:"Initial | Retail / F&B",
+   zh:"我们先不谈系统，先看运营结果：高峰时段回复慢、非营业时间接单断层。这次先做两个场景：活动问答与门店规则，30 天看回复速度与夜间承接率。",
+   en:"Let's start from operating outcomes, not systems: slow peak-hour response and after-hours demand leakage. We begin with two scenarios, then validate response speed and night capture in 30 days."},
+ {t:"copy", tags:["poc","retail"], zhTitle:"PoC｜零售 / 餐饮", enTitle:"PoC | Retail / F&B",
+   zh:"PoC 范围先锁菜单、活动、门店政策。验收只看三个 KPI：回复速度、高峰压力、夜间承接率。达标才扩展，不达标就调整脚本再验证。",
+   en:"Pilot scope is menu, promotions, and store policy only. KPI is limited to three: response speed, peak pressure, and night capture. Scale only after KPI pass."},
+ {t:"copy", tags:["commercial","retail"], zhTitle:"商务谈判｜零售 / 餐饮", enTitle:"Commercial | Retail / F&B",
+   zh:"商业方案采用分阶段：先低代码标准包，再按结果扩到会员分层与库存联动。合同写清边界、验收、SLA 与续约机制。",
+   en:"Commercial model is phased: standard low-code package first, then membership and inventory integration based on results. Contract must define scope, KPI, SLA, and renewal terms."},
+ {t:"copy", tags:["initial","compliance"], zhTitle:"初谈｜会计师楼 / 律所", enTitle:"Initial | Accounting / Law firm",
+   zh:"你们核心问题不是工具数量，而是合规一致性与可追溯交付。我们先选两类高频文件，做来源可追溯的问答与检索。",
+   en:"Your core issue is not tooling volume, but compliance consistency and traceable delivery. We start with two high-frequency document categories and source-grounded retrieval."},
+ {t:"copy", tags:["poc","compliance"], zhTitle:"PoC｜会计师楼 / 律所", enTitle:"PoC | Accounting / Law firm",
+   zh:"PoC 仅处理已批准资料，并启用审计轨迹。30-60 天看三个数字：检索时间、答复一致性、重工率。",
+   en:"Pilot uses approved datasets only with full audit trail. In 30-60 days, we measure retrieval time, response consistency, and rework reduction."},
+ {t:"copy", tags:["commercial","compliance"], zhTitle:"商务谈判｜会计师楼 / 律所", enTitle:"Commercial | Accounting / Law firm",
+   zh:"合同层面锁定资料边界、权限分级、审计保留、紧急响应 SLA；商业模型采用基础交付 + 季度优化 + 年度续约。",
+   en:"Commercial terms lock data boundary, role-based access, audit retention, and incident SLA. Delivery model is base implementation plus quarterly optimization and annual renewal."},
+ {t:"copy", tags:["initial","crossborder"], zhTitle:"初谈｜跨境 B2B 外贸", enTitle:"Initial | Cross-border B2B",
+   zh:"先解时差丢单：把 MOQ、报价、交期、物流条款做成 24 小时标准回复，先确保询盘不流失。",
+   en:"Fix time-zone leakage first: create 24-hour standard responses for MOQ, quote, lead time, and logistics terms so inquiries are not lost."},
+ {t:"copy", tags:["poc","crossborder"], zhTitle:"PoC｜跨境 B2B 外贸", enTitle:"PoC | Cross-border B2B",
+   zh:"试点只选一条产品线，验证夜间承接率、报价周转时间、跟单重复工时三项 KPI；不扩范围，先做数据对照。",
+   en:"Pilot only one product line. Validate three KPIs: night capture, quote turnaround, and repetitive workload. Keep scope narrow and compare before/after data."},
+ {t:"copy", tags:["commercial","crossborder"], zhTitle:"商务谈判｜跨境 B2B 外贸", enTitle:"Commercial | Cross-border B2B",
+   zh:"分三阶段签约：询盘与报价自动化 -> 历史报价智能核价 -> 合同与报关文件自动化。每阶段以 KPI 达标作为进阶条件。",
+   en:"Contract in three phases: inquiry/quote automation, AI price validation from historical quotes, then contract/customs automation. Each phase advances by KPI pass."},
+
+ {t:"ch", id:"ch1", zh:"第一章 终极成交话术：香港中小企专属销售讲稿", en:"Chapter 1 · The Ultimate Closing Script: HK SME&C Sales Playbook", navZh:"成交话术", navEn:"Sales Scripts"},
+ {t:"sub", zh:"1.1 30 秒痛点切入开场（直击核心，不谈技术，只讲成本、人手、合规、时差）", en:"1.1 30-second pain-point opener (hit the core—skip tech; talk cost, headcount, compliance, time zones)"},
+ {t:"min", zh:"逐字标准稿（面向香港企业主、贸易负责人、出海管理者）", en:"Word-for-word script (for HK business owners, trade leads, overseas managers)"},
+ {t:"p", zh:"老板您好，当下香港中小微企业普遍面临四大盈利痛点，也是吞噬利润的主要问题：", en:"Hello — today HK micro-and-small businesses commonly face four profit pain points that quietly eat your margins:"},
+ {t:"p", zh:"第一，**本地人力成本高昂，招工难、留人更难**。普通文员、跟单、客服、行政岗位，月薪普遍在 12000-18000 港币，再加上强积金、带薪假期、人员离岗等隐性成本，单个基础岗位全年综合成本超 20 万港币，大量重复性工作持续消耗企业利润。", en:"First, **high local labor cost—hard to hire, harder to retain**. Clerks, merchandisers, CS and admin staff earn HK$12,000-18,000/month; with MPF, paid leave and turnover, one basic role costs over HK$200,000/year, while repetitive work keeps draining profit."},
+ {t:"p", zh:"第二，**工时有限+跨境时差，客户咨询大量流失**。香港主流作息为朝九晚六、周末休息，但您的客户遍布全球，欧美、内地存在明显时差。非工作时间无人接待，直接丢失询盘与订单。", en:"Second, **limited hours + time-zone gaps lose customer inquiries**. HK works 9-to-6, weekends off, yet your customers span the globe. Off-hours go unanswered—inquiries and orders are lost outright."},
+ {t:"p", zh:"第三，**核心业务经验依附员工，离职即资产流失**。香港中小企高度依赖资深跟单员、销售、财务人员。员工离职后，报价经验、客户资源、业务流程、合规知识一并带走，新人上手周期长达 3 个月，业务出现断层亏损。", en:"Third, **core know-how lives in people—departures drain assets**. HK SME&C customers rely on senior merchandisers, sales and finance staff. When they leave, pricing experience, client relationships, workflows and compliance knowledge walk out too; new hires take 3 months to ramp, causing gaps and losses."},
+ {t:"p", zh:"第四，**香港监管严格，人工操作易引发合规风险**。账务核对、报关文件、合同条款、强积金申报、税务报表等工作，人工一旦出错，就会面临罚款、补报等问题，中小企难以承担合规损失。", en:"Fourth, **strict HK regulation makes manual work risky**. Reconciliation, customs docs, contract terms, MPF filing and tax returns—one human error means fines and refilings that SME&C customers can hardly absorb."},
+ {t:"p", zh:"微软专为**香港本地中小企、跨境出海企业**打造的 Azure AI + Copilot 智能助手，并非概念化产品，而是能够直接帮您降本、留存经验、24 小时接单、降低合规风险的实用经营工具。", en:"Microsoft's Azure AI + Copilot assistant—built for **HK local SME&C customers and cross-border firms**—is not a concept product. It is a practical tool that cuts cost, retains know-how, takes orders 24/7 and lowers compliance risk."},
+ {t:"p", zh:"我们不做冗长演示，**现场 30 分钟即可为您搭建专属 AI 员工**，当即可用、即时见效、当天实现人力减负。", en:"No lengthy demos—**we build your dedicated AI employee on the spot in 30 minutes**: usable immediately, effective at once, easing your headcount the same day."},
+ {t:"sub", zh:"1.2 三段式收益测算（强化试用意愿，推动当场体验）", en:"1.2 Three-part ROI math (strengthen trial intent, drive on-site experience)"},
+ {t:"min", zh:"收益讲解话术", en:"ROI talk track"},
+ {t:"ol", zh:["**人力成本节省**：您企业中查资料、回复询盘、报价对账、制度解答、报表整理等重复工作，均可由 AI 承接。AI 全天无休、无需假期、不用缴纳强积金、不存在离职问题。一套智能助手可替代 2-3 名全职文员，**每年直接节省 25 万-60 万港币人力成本**。","**企业经验永久留存**：将公司报价体系、报关流程、客户沟通话术、售后标准、财务制度、香港合规要求全部存入私有知识库。**业务经验归属于企业，不再依附个人**。新员工咨询 AI 即可快速上手，彻底解决人员流动带来的业务断层。","**跨时差订单全面承接**：香港团队下班、节假日休息时，AI 持续在线服务。欧美夜间询盘、内地全天候咨询、节假日客户提问都能自动应答，**把以往流失的商机全部承接回来**。"],
+   en:["**Labor cost savings**: lookups, inquiry replies, quoting/reconciliation, policy Q&A and report prep can all be handled by AI—no breaks, no leave, no MPF, no resignations. One assistant replaces 2-3 full-time clerks, **saving HK$250,000-600,000/year in labor cost**.","**Permanent retention of know-how**: store your pricing system, customs flow, client scripts, after-sales standards, finance policy and HK compliance rules in a private knowledge base. **Know-how belongs to the company, not individuals**. New hires ramp by asking the AI, ending turnover-driven gaps.","**Capture orders across time zones**: while HK rests, the AI stays online—answering overseas night inquiries, mainland all-day questions and holiday queries, **recovering business you used to lose**."]},
+ {t:"sub", zh:"1.3 低风险试用邀约（临门一脚，促成现场测试）", en:"1.3 Low-risk trial invitation (the final nudge to test on the spot)"},
+ {t:"min", zh:"标准邀约话术", en:"Standard invitation script"},
+ {t:"p", zh:"很多香港同行误以为 AI 价格高、操作复杂、需要专业 IT 团队，实际并非如此。", en:"Many HK peers assume AI is expensive, complex and needs a pro IT team. It isn't so."},
+ {t:"p", zh:"微软香港中小企专属方案具备四大优势：", en:"Microsoft's HK SME&C solution offers four advantages:"},
+ {t:"ol", zh:["**零开发、零 IT 基础、上手无门槛**，零基础人员也能操作；","**按需付费、按月结算、无捆绑合约**，支持 14 天全功能免费试用，效果不佳可随时停用；","**数据全程留存于香港专属租户，不外流出境，完全符合香港《个人资料隐私条例》(PDPO)**；","今日现场搭建、测试、落地，**零试错成本，确认有效后再拓展功能**。"],
+   en:["**No development, no IT background, zero barrier**—anyone can operate it;","**Pay-as-you-go, monthly billing, no lock-in contract**; 14-day full-feature free trial, stop anytime if unsatisfied;","**Data stays in a dedicated HK tenant, never leaving the region—fully compliant with HK PDPO**;","Build, test and deploy on-site today—**zero trial-and-error cost; expand features once proven**."]},
+ {t:"p", zh:"我们先为您搭建当前业务最需要的 AI 助手，立刻解决丢单、人力浪费、经验流失等问题，现在开始可以吗？", en:"Let's first build the AI assistant your business needs most—solving lost orders, wasted headcount and know-how leakage right away. Shall we start now?"},
+ {t:"sub", zh:"1.4 香港客户 6 大常见异议及标准应答", en:"1.4 Six common HK objections and standard responses"},
+ {t:"min", zh:"异议1：人工成本虽高，但担心 AI 效果差，白白浪费费用", en:"Objection 1: Labor is costly, but I fear AI underperforms and wastes money"},
+ {t:"p", zh:"应答：我们只选择您业务中**高频、易落地、见效快**的场景部署，例如询盘接待、报价答疑、制度查询、数据整理。30 分钟现场演示，效果直观可见。香港本地 92% 试点企业均选择续费扩容，试用无效可直接停用，您没有任何损失。", en:"Reply: we only deploy **high-frequency, easy, fast-payoff** scenarios—inquiry handling, quoting Q&A, policy lookup, data tidying. A 30-minute on-site demo makes results obvious. 92% of HK pilots renew and expand; if a trial fails you simply stop—no loss to you."},
+ {t:"min", zh:"异议2：数据存放在云端，是否违反香港个人资料隐私条例 PDPO？", en:"Objection 2: Does cloud storage violate HK's PDPO?"},
+ {t:"p", zh:"应答：本方案完全适配香港合规要求：", en:"Reply: this solution fully meets HK compliance:"},
+ {t:"ol", zh:["数据仅存储在香港本地租户，不跨区、不出境；","租户完全隔离，微软无权访问、抓取或用于模型训练；","全程留存操作审计日志，权限可管控，支持导出合规报告。"],
+   en:["Data stays only in the local HK tenant—no cross-region, no export;","Tenants are fully isolated; Microsoft cannot access, scrape or use it for model training;","Full audit logs are kept, permissions are controllable, and compliance reports can be exported."]},
+ {t:"p", zh:"目前这是香港市场合规性最优的商用 AI 平台之一。", en:"It is currently one of the most compliant commercial AI platforms in the HK market."},
+ {t:"min", zh:"异议3：公司没有 IT 团队，后续无法维护", en:"Objection 3: We have no IT team to maintain it"},
+ {t:"p", zh:"应答：我们交付标准化成品系统。低代码模式仅需简单点击操作，更新业务文档即可同步更新 AI 知识库。渠道伙伴提供长期运维支持，**您无需配备专职 IT 人员，运维压力为零**。", en:"Reply: we deliver a standardized finished system. Low-code means simple clicks—updating a business doc syncs the AI knowledge base. The channel partner provides long-term support, so **you need no dedicated IT staff; maintenance burden is zero**."},
+ {t:"min", zh:"异议4：客户分布海外，AI 能否支持多语言、适配时差服务？", en:"Objection 4: Customers are overseas—can AI handle multilingual and time-zone service?"},
+ {t:"p", zh:"应答：系统原生支持**中文、粤语、英文**三大语言，同时适配全球多语种。可根据时差自动调整接待逻辑，预设海外社媒、跨境询盘专属话术，专门针对香港跨境贸易企业设计。", en:"Reply: the system natively supports **Chinese, Cantonese and English**, plus many global languages. It adapts handling logic to time zones with preset scripts for overseas social media and cross-border inquiries—designed for HK cross-border traders."},
+ {t:"min", zh:"异议5：Azure 按用量计费，是否会出现隐性扣费、成本失控？", en:"Objection 5: Azure is usage-based—any hidden charges or runaway cost?"},
+ {t:"p", zh:"应答：我们为中小企配置专属限价方案，开启资源按需启停、费用阈值告警功能，**每月成本完全可控**，交付时会提前帮您锁定预算，杜绝超额支出。", en:"Reply: we configure a price-capped plan for SME&C customers with on-demand start/stop and budget-threshold alerts, so **monthly cost is fully controllable**. We lock your budget at delivery to prevent overspending."},
+ {t:"min", zh:"异议6：同行都没有使用 AI，我们没必要率先尝试", en:"Objection 6: Peers don't use AI, so why be first?"},
+ {t:"p", zh:"应答：目前香港中小企业 AI 普及率已大幅提升。坚持传统人工模式，意味着人力成本更高、客户响应更慢、接单能力弱于同行。现在布局 AI，可提前半年实现降本增效；长远来看，智能化转型将是行业趋势。", en:"Reply: AI adoption among HK SME&C customers has risen sharply. Sticking to manual means higher cost, slower response and weaker order-taking than peers. Adopt AI now to cut cost and gain efficiency half a year earlier; long term, intelligent transformation is the industry trend."},
+
+ {t:"ch", id:"ch2", zh:"第二章 落地前置配置（香港租户专用）", en:"Chapter 2 · Pre-deployment Setup (HK tenant)", navZh:"前置配置", navEn:"Setup"},
+ {t:"sub", zh:"2.1 必备账号与权限", en:"2.1 Required accounts and permissions"},
+ {t:"ol", zh:["香港区域 Microsoft 365 商业版租户（满足 PDPO 合规）","香港区域 Azure 订阅（数据本地存储）","所需权限：Microsoft 365 管理员、Power Platform 管理员、Azure 参与者权限"],
+   en:["HK-region Microsoft 365 Business tenant (PDPO compliant)","HK-region Azure subscription (local data storage)","Required roles: Microsoft 365 Admin, Power Platform Admin, Azure Contributor"]},
+ {t:"sub", zh:"2.2 香港专属访问地址", en:"2.2 HK access endpoints"},
+ {t:"ol", zh:["Copilot Studio：https://copilotstudio.microsoft.com","Azure AI Foundry（香港节点）","Microsoft Fabric（国际版租户）","Microsoft Teams（香港企业租户）"],
+   en:["Copilot Studio: https://copilotstudio.microsoft.com","Azure AI Foundry (HK node)","Microsoft Fabric (international tenant)","Microsoft Teams (HK enterprise tenant)"]},
+ {t:"sub", zh:"2.3 方案选型标准", en:"2.3 Solution selection criteria"},
+ {t:"ul", zh:["适用 90% 香港小微商户、本地服务门店、小型贸易公司：**低代码 Copilot Studio**（30 分钟完成上线）","适用香港律所、会计师事务所、金融机构、大型跨境企业：**专业代码方案（Foundry+Fabric+AI 检索）**（深度合规与数据应用）"],
+   en:["For 90% of HK micro-merchants, local service shops and small traders: **low-code Copilot Studio** (live in 30 minutes)","For HK law firms, accounting firms, financial institutions and large cross-border enterprises: **pro-code (Foundry + Fabric + AI Search)** for deep compliance and data use"]},
+
+ {t:"ch", id:"ch3", zh:"第三章 低代码全流程落地（Copilot Studio + 办公 Copilot）", en:"Chapter 3 · End-to-end Low-code Delivery (Copilot Studio + Office Copilot)", navZh:"低代码落地", navEn:"Low-code"},
+ {t:"sub", zh:"3.1 方案定位", en:"3.1 Solution positioning"},
+ {t:"p", zh:"面向香港小微企业、本地服务商、小型跨境贸易公司、无专职 IT 团队的企业。**核心价值**：30 分钟快速上线、7×24 小时客户接待、替代客服/行政/基础文员工作。", en:"For HK micro-businesses, local service providers, small cross-border traders and firms with no dedicated IT. **Core value**: live in 30 minutes, 7×24 customer handling, replacing CS / admin / basic clerk work."},
+ {t:"sub", zh:"3.2 完整落地步骤（零基础可复刻）", en:"3.2 Full deployment steps (replicable with zero background)"},
+ {t:"min", zh:"步骤1：新建企业专属智能助手（5 分钟）", en:"Step 1: Create the company's dedicated agent (5 min)"},
+ {t:"ol", zh:["登录 Copilot Studio → 选择【Agents】→ 点击【Create agent】","命名格式：【XX 香港公司 - 智能业务助手】","语言设置：开启中文、粤语、英文三语模式","功能简介：24 小时承接询盘、报价、售后、制度咨询、跨境业务解答"],
+   en:["Sign in to Copilot Studio → [Agents] → [Create agent]","Naming: [Company HK - Smart Business Assistant]","Language: enable Chinese, Cantonese, English tri-lingual mode","Description: 24h handling of inquiries, quoting, after-sales, policy and cross-border Q&A"]},
+ {t:"min", zh:"步骤2：企业基础配置（5 分钟）", en:"Step 2: Basic company configuration (5 min)"},
+ {t:"ol", zh:["上传企业 Logo，设置品牌配色","模型选择：GPT-4o，参数「温度」设为 0.3（保证回答精准，避免不实内容）","权限配置：开启租户私有模式、外部访问限制、PDPO 隐私保护功能","欢迎语（香港通用版本）：您好！我是 XX 香港公司智能助手，支持中文、粤语、英文咨询，可解答产品报价、订单问题、跨境流程、公司制度及售后相关疑问，请问有什么可以帮您？"],
+   en:["Upload the company logo and set brand colors","Model: GPT-4o, temperature 0.3 (precise answers, avoid fabrication)","Permissions: enable tenant-private mode, external-access limits, PDPO privacy protection","Welcome message (HK generic): Hello! I'm Company HK's smart assistant, supporting Chinese, Cantonese and English. I can answer product quotes, orders, cross-border flows, company policy and after-sales. How may I help?"]},
+ {t:"min", zh:"步骤3：上传企业私有知识库（核心环节，10 分钟）", en:"Step 3: Upload the private knowledge base (core, 10 min)"},
+ {t:"p", zh:"香港企业必传五类文档：", en:"Five document types HK firms must upload:"},
+ {t:"ol", zh:["产品目录、官方报价单","本地交易条款、合作协议摘要","员工制度、假期规则、强积金相关规范","跨境报关、物流发货流程文件","客户常见问题汇总（FAQ）"],
+   en:["Product catalog and official price lists","Local trading terms and partnership summaries","Staff policy, leave rules and MPF regulations","Cross-border customs and logistics/shipping process docs","Customer FAQ compilation"]},
+ {t:"min", zh:"步骤4：配置高频场景关键词（5 分钟）", en:"Step 4: Configure high-frequency keywords (5 min)"},
+ {t:"p", zh:"预设触发关键词：报价、价格、起订量、运费、香港自提、跨境发货、报关、假期、强积金、合同、售后、下单。", en:"Preset trigger keywords: quote, price, MOQ, freight, HK pickup, cross-border shipping, customs, leave, MPF, contract, after-sales, place order."},
+ {t:"min", zh:"步骤5：多语言测试 + 正式发布（5 分钟）", en:"Step 5: Multilingual test + go live (5 min)"},
+ {t:"ol", zh:["分别测试中文、粤语、英文回答内容，保证口径统一","检查内容，杜绝隐私泄露与不实信息","可选发布渠道：Microsoft Teams、企业官网、WhatsApp、企业微信"],
+   en:["Test Chinese, Cantonese and English answers for consistent messaging","Review content to prevent privacy leakage and misinformation","Optional channels: Microsoft Teams, company website, WhatsApp, WeChat Work"]},
+ {t:"sub", zh:"3.3 低代码标准交付物", en:"3.3 Low-code standard deliverables"},
+ {t:"ul", zh:["中英粤三语智能对话助手","企业专属私有知识库","7×24 小时自动询盘接待功能","香港 PDPO 合规隐私配置","客户自主维护操作手册"],
+   en:["Tri-lingual (CN/EN/Cantonese) conversational assistant","Company-private knowledge base","7×24 automatic inquiry handling","HK PDPO compliance/privacy configuration","Self-service maintenance manual for the customer"]},
+
+ {t:"ch", id:"ch4", zh:"第四章 专业代码企业级合规落地（Azure AI Foundry + Fabric + AI 检索）", en:"Chapter 4 · Pro-code Enterprise Compliant Delivery (Azure AI Foundry + Fabric + AI Search)", navZh:"专业代码", navEn:"Pro-code"},
+ {t:"sub", zh:"4.1 方案定位", en:"4.1 Solution positioning"},
+ {t:"p", zh:"面向香港律所、会计师楼、金融科技企业、大型跨境贸易公司、有复杂数据与合规需求的企业。**核心能力**：结构化数据检索、跨境报表分析、合同合规审查、香港法规智能问答。", en:"For HK law firms, accounting firms, fintech companies, large cross-border traders and firms with complex data/compliance needs. **Core capabilities**: structured data retrieval, cross-border report analysis, contract compliance review, HK-law intelligent Q&A."},
+ {t:"sub", zh:"4.2 合规架构", en:"4.2 Compliance architecture"},
+ {t:"p", zh:"企业本地数据 / SharePoint 香港租户 → Fabric 香港数据湖 → AI 检索向量库 → Azure AI Foundry RAG 流程 → 企业级私有智能体。", en:"On-prem data / SharePoint HK tenant → Fabric HK data lake → AI Search vector store → Azure AI Foundry RAG pipeline → enterprise private agent."},
+ {t:"sub", zh:"4.3 完整落地流程", en:"4.3 Full deployment workflow"},
+ {t:"min", zh:"步骤1：创建香港区域资源", en:"Step 1: Create HK-region resources"},
+ {t:"ol", zh:["部署 Azure AI Foundry（香港节点）","创建 Azure AI Search 基础版（香港区域，高性价比）","搭建 Fabric 数据湖，统一存储财务、报关、合同类数据"],
+   en:["Deploy Azure AI Foundry (HK node)","Create Azure AI Search Basic (HK region, cost-effective)","Build a Fabric data lake to unify finance, customs and contract data"]},
+ {t:"min", zh:"步骤2：合规数据入库分类", en:"Step 2: Classify and ingest compliant data"},
+ {t:"ol", zh:["结构化数据：账务流水、报关记录、客户台账、财务报表","非结构化数据：商业合约、香港法规条文、报关手册、税务规范文件"],
+   en:["Structured: ledgers, customs records, customer registers, financial statements","Unstructured: commercial contracts, HK statutes, customs manuals, tax regulation docs"]},
+ {t:"min", zh:"步骤3：向量索引标准配置（香港最优参数）", en:"Step 3: Standard vector index config (HK-optimal parameters)"},
+ {t:"ul", zh:["嵌入模型：text-embedding-3-large","文本分块：512 字符","检索模式：关键词+向量混合检索（适配合规文书精准查询）","安全限制：禁止数据跨区域流出、禁止外部溯源"],
+   en:["Embedding model: text-embedding-3-large","Chunk size: 512 characters","Retrieval: keyword + vector hybrid (precise for compliance documents)","Security: no cross-region egress, no external tracing"]},
+ {t:"min", zh:"步骤4：智能体专属提示词（固定合规模板）", en:"Step 4: Agent system prompt (fixed compliance template)"},
+ {t:"p", zh:"你是 XX 香港公司合规与业务智能助手，严格遵循香港《个人资料隐私条例》及企业内部制度、报关规则、财务规范作答。仅引用内部已有数据，不得编造内容，回答需标注信息来源；识别合规风险时主动预警，支持中文、粤语、英文输出。", en:"You are Company HK's compliance and business assistant. Answer strictly per HK PDPO and internal policy, customs rules and finance standards. Cite only existing internal data, never fabricate, and label sources; proactively warn on compliance risk; output in Chinese, Cantonese and English."},
+ {t:"min", zh:"步骤5：部署企业门户与 API 接口", en:"Step 5: Deploy enterprise portal and API"},
+ {t:"ol", zh:["搭建网页端工作台，供内部员工使用","对接企业 ERP、跨境业务系统、客服平台","开启操作日志、合规审计、数据更新记录功能"],
+   en:["Build a web workbench for internal staff","Integrate ERP, cross-border systems and CS platforms","Enable operation logs, compliance audit and data-change records"]},
+ {t:"sub", zh:"4.4 高价值交付内容", en:"4.4 High-value deliverables"},
+ {t:"ul", zh:["香港企业合规审查智能助手","跨境数据智能查询与报表生成功能","合同风险自动筛查工具","全链路 PDPO 合规审计记录","标准 API 接口文档（支持对接现有系统）"],
+   en:["HK compliance-review assistant","Cross-border data query and report generation","Automatic contract-risk screening tool","End-to-end PDPO compliance audit trail","Standard API documentation (integrates with existing systems)"]},
+
+ {t:"ch", id:"ch5", zh:"第五章 香港本地 6 大行业精细化落地场景", en:"Chapter 5 · Six Detailed HK Local Industry Scenarios", navZh:"本地行业", navEn:"HK Industries"},
+ {t:"sub", zh:"5.1 香港零售/美妆/奢侈品门店（低代码）", en:"5.1 HK retail / beauty / luxury stores (low-code)"},
+ {t:"min", zh:"行业痛点", en:"Industry pain points"},
+ {t:"ol", zh:["门店人手不足，营业时间有限，周末客流高峰咨询压力大","内地游客、本地居民、外籍顾客并存，三语咨询需求高","会员权益、门店活动、定价规则繁杂，员工记忆易出错","线下人工接待成本居高不下"],
+   en:["Understaffed stores, limited hours, heavy weekend-peak inquiry pressure","Mainland tourists, locals and foreign customers coexist—high tri-lingual demand","Member benefits, store events and pricing rules are complex; staff misremember","Persistently high in-person service cost"]},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["中英粤三语 7×24 小时门店咨询助手","会员优惠、限时活动规则自动解答","门店地址、营业时间、本地自提政策查询","产品保养、售后标准、真伪鉴别自动回复"],
+   en:["Tri-lingual (CN/EN/Cantonese) 7×24 store assistant","Auto-answers on member offers and limited-time event rules","Store address, hours and local pickup policy lookup","Auto-replies on product care, after-sales standards and authenticity checks"]},
+ {t:"min", zh:"落地收益", en:"Outcomes"},
+ {t:"p", zh:"减少兼职咨询人员开支；全天候承接游客咨询，降低丢单率；统一服务话术，避免人为失误。**选型建议：低代码，30 分钟上线。**", en:"Cut part-time staff cost; capture tourist inquiries 24/7 to lower loss rate; unify scripts to avoid human error. **Recommendation: low-code, live in 30 minutes.**"},
+ {t:"sub", zh:"5.2 香港餐饮/茶餐厅/连锁餐饮（低代码）", en:"5.2 HK F&B / cha chaan teng / chain restaurants (low-code)"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"员工排班复杂、强积金合规要求高；套餐、优惠活动更新频繁；外卖咨询多，晚间及节假日无人值守。", en:"Complex scheduling and strict MPF compliance; frequent set-meal and promo updates; many delivery inquiries with no night/holiday coverage."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["菜单、套餐、优惠、座位预订自动答疑","员工排班、休假、强积金制度查询","客户投诉、售后问题标准化回复"],
+   en:["Auto Q&A on menu, set meals, promos and table reservations","Staff scheduling, leave and MPF policy lookup","Standardized replies to complaints and after-sales issues"]},
+ {t:"sub", zh:"5.3 香港地产/物业/租务公司（低代码+专业代码混合）", en:"5.3 HK property / facilities / leasing (hybrid low-code + pro-code)"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"租约条款繁琐，香港租务条例监管严格；租客咨询量大，合同文件数量多。", en:"Tenancy terms are complex and HK leasing law is strict; high tenant inquiry volume and many contract files."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["租约条款智能解读","香港租务条例合规问答","租客报修、缴费、政策咨询应答","租约到期、费用补缴自动提醒"],
+   en:["Intelligent interpretation of tenancy clauses","HK leasing-ordinance compliance Q&A","Tenant repair, payment and policy responses","Auto reminders for lease expiry and outstanding fees"]},
+ {t:"sub", zh:"5.4 香港会计师楼/财税服务公司（专业代码 刚需场景）", en:"5.4 HK accounting / tax-service firms (pro-code, must-have)"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"香港税务条例复杂，报税节点固定；客户咨询量庞大；人工核对账单效率低，合规风险极高。", en:"HK tax law is complex with fixed filing dates; huge client inquiry volume; manual reconciliation is slow and compliance risk is high."},
+ {t:"min", zh:"落地应用场景（高客单场景）", en:"Application scenarios (high-ticket)"},
+ {t:"ol", zh:["利得税、薪俸税、强积金相关合规问答","客户账单智能比对、异常数据筛查","报税节点、申报期限自动提醒","财税合同风险智能排查"],
+   en:["Compliance Q&A on profits tax, salaries tax and MPF","Intelligent bill comparison and anomaly screening","Auto reminders for filing dates and deadlines","Intelligent risk screening of finance/tax contracts"]},
+ {t:"sub", zh:"5.5 香港律所/公司秘书服务（专业代码）", en:"5.5 HK law firms / company-secretary services (pro-code)"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"香港公司法、周年申报、商业登记制度严苛；法律文书工作量大，条款比对繁琐。", en:"HK company law, annual returns and business registration are stringent; heavy legal-document workload and tedious clause comparison."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["公司注册、周年申报、商业登记合规咨询","合约条款风险智能筛查","法律文书摘要、多份文件条款比对"],
+   en:["Compliance advice on incorporation, annual returns and business registration","Intelligent risk screening of contract clauses","Legal-document summarization and multi-file clause comparison"]},
+ {t:"sub", zh:"5.6 香港本地贸易商行（内销为主，低代码）", en:"5.6 HK local trading houses (domestic-focused, low-code)"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"报价需求频繁，库存咨询量大；资深员工离职会带走报价经验与客户资源。", en:"Frequent quoting and high stock-inquiry volume; senior staff departures take pricing know-how and client relationships."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"p", zh:"智能报价回复、实时库存查询、本地送货规则解答、交易条款自动说明。", en:"Smart quote replies, real-time stock lookup, local delivery-rule answers, automatic explanation of trading terms."},
+
+ {t:"ch", id:"ch6", zh:"第六章 跨境出海 4 大行业精细化落地场景", en:"Chapter 6 · Four Detailed Cross-border Industry Scenarios", navZh:"跨境出海", navEn:"Cross-border"},
+ {t:"sub", zh:"6.1 香港跨境 B2B 外贸企业（核心主力场景）", en:"6.1 HK cross-border B2B trade (core flagship scenario)"},
+ {t:"min", zh:"行业专属痛点", en:"Industry-specific pain points"},
+ {t:"ol", zh:["欧美时差显著，香港下班后海外询盘基本全部流失","客户来自全球各国，起订量、报价、物流、结算条款复杂多样","资深跟单人员离职，报价体系、海外沟通话术随之流失","报关单、装箱单、商业合同等文件人工整理耗时极长"],
+   en:["Large US/EU time gaps—overseas inquiries after HK hours are largely lost","Customers worldwide with complex, varied MOQ, pricing, logistics and settlement terms","Senior merchandiser departures drain pricing systems and overseas scripts","Manually preparing customs declarations, packing lists and contracts is extremely slow"]},
+ {t:"min", zh:"落地方案", en:"Solution"},
+ {t:"xmin", zh:"低代码场景（快速上线）", en:"Low-code scenarios (fast launch)"},
+ {t:"ol", zh:["时差适配型 24 小时询盘接待（主打欧美夜间服务）","自动解答：起订量、贸易术语、运费、交货周期、产品认证、样品规则","多语种自动回复（英文、简体中文、繁体中文）"],
+   en:["Time-zone-aware 24h inquiry handling (focused on US/EU night service)","Auto answers: MOQ, Incoterms, freight, lead time, product certification, sample rules","Multilingual auto-replies (English, Simplified Chinese, Traditional Chinese)"]},
+ {t:"xmin", zh:"专业代码深度场景（高客单）", en:"Pro-code deep scenarios (high-ticket)"},
+ {t:"ol", zh:["依托历史报价数据，实现 AI 智能核价、自动预估交期","报关文件、合同、装箱单自动生成与校对","询盘智能分类，自动评估客户意向等级"],
+   en:["AI price-verification and lead-time estimation from historical quote data","Auto generation and proofing of customs docs, contracts and packing lists","Intelligent inquiry classification with automatic intent scoring"]},
+ {t:"min", zh:"落地实际收益", en:"Real outcomes"},
+ {t:"p", zh:"夜间询盘承接率提升 70%；跟单岗位工作量减少 60%；新员工 3 天即可掌握核心业务经验。", en:"Night-inquiry capture up 70%; merchandiser workload down 60%; new hires master core know-how in 3 days."},
+ {t:"sub", zh:"6.2 香港跨境电商（亚马逊/Shopify 卖家）", en:"6.2 HK cross-border e-commerce (Amazon / Shopify sellers)"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"海外平台站内信数量庞大；商品 Listing 优化耗时；各国跨境合规、关税、退货政策复杂；时差导致客服缺位。", en:"Huge volume of platform messages; time-consuming listing optimization; complex per-country compliance, tariffs and return policies; time zones leave CS gaps."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["海外客户站内信 7×24 小时 AI 自动回复","英文 Listing 文案优化、关键词智能生成","各国关税、准入认证、退货规则合规答疑","差评安抚话术、客户维护模板自动生成"],
+   en:["7×24 AI auto-replies to overseas platform messages","English listing copy optimization and keyword generation","Compliance Q&A on tariffs, market-access certs and return rules per country","Auto-generated negative-review soothing scripts and retention templates"]},
+ {t:"sub", zh:"6.3 香港跨境物流/货代公司", en:"6.3 HK cross-border logistics / freight forwarders"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"航线、港口、船期繁多，价格变动频繁；客户询价重复率高，人工解答效率低。", en:"Many routes, ports and sailings with frequent price changes; highly repetitive quote requests make manual handling inefficient."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["香港始发航线、船期、运输时效、报价智能查询","报关资料要求、危险品运输规则、跨境合规条款解答","询价记录自动归档，过滤重复咨询"],
+   en:["Smart lookup of HK-origin routes, sailings, transit times and rates","Answers on customs document requirements, dangerous-goods rules and cross-border compliance","Auto-archiving of quote records, filtering duplicate inquiries"]},
+ {t:"sub", zh:"6.4 香港跨境出海营销公司", en:"6.4 HK cross-border marketing agencies"},
+ {t:"min", zh:"行业痛点", en:"Pain points"},
+ {t:"p", zh:"海外社交平台（Facebook/Instagram/WhatsApp）内容产出效率低；多语种文案创作难度大；广告投放数据复盘耗时。", en:"Low content output for overseas social (Facebook/Instagram/WhatsApp); difficult multilingual copywriting; time-consuming ad-data review."},
+ {t:"min", zh:"落地应用场景", en:"Application scenarios"},
+ {t:"ol", zh:["海外社媒多语种营销文案、推广话术自动生成","广告创意脚本、短视频文案 AI 创作","投放数据自动汇总、问题诊断与优化建议"],
+   en:["Auto-generated multilingual social copy and promo scripts","AI creation of ad creative scripts and short-video copy","Automatic ad-data aggregation, diagnosis and optimization advice"]},
+
+ {t:"ch", id:"ch7", zh:"第七章 渠道规模化交付标准流程", en:"Chapter 7 · Standard Process for Scaled Channel Delivery", navZh:"规模交付", navEn:"Delivery"},
+ {t:"sub", zh:"7.1 预制行业模板包（可直接复用）", en:"7.1 Pre-built industry template packs (ready to reuse)"},
+ {t:"ol", zh:["香港本地零售三语智能助手模板","香港财税行业合规问答模板","香港地产租务问答模板","跨境 B2B 外贸询盘接待模板","跨境电商客服模板"],
+   en:["HK local retail tri-lingual assistant template","HK finance/tax compliance Q&A template","HK property/leasing Q&A template","Cross-border B2B inquiry-handling template","Cross-border e-commerce CS template"]},
+ {t:"sub", zh:"7.2 批量交付标准步骤", en:"7.2 Standard batch-delivery steps"},
+ {t:"ol", zh:["资料收集（10 分钟）：收集客户业务文档、所属行业、发布渠道","模板套用：导入对应行业模板，替换企业名称、品牌信息","知识库上传 + 多语言调试","功能测试、客户验收、现场操作培训","7 天回访优化，引导客户升级专业代码高阶场景"],
+   en:["Data gathering (10 min): collect business docs, industry and publishing channels","Apply template: import the industry template, replace name and branding","Upload knowledge base + multilingual tuning","Function test, customer acceptance and on-site training","7-day follow-up tuning; upsell to advanced pro-code scenarios"]},
+ {t:"sub", zh:"7.3 渠道盈利结构（香港中小企专属）", en:"7.3 Channel profit structure (HK SME&C-specific)"},
+ {t:"ol", zh:["低代码项目（走量）：5000 - 10000 港币/单","专业代码项目（高客单）：20000 - 50000 港币/单","微软订阅产品持续分成（Copilot + Azure）","月度运维服务续约收入"],
+   en:["Low-code projects (volume): HK$5,000-10,000 each","Pro-code projects (high-ticket): HK$20,000-50,000 each","Recurring Microsoft subscription share (Copilot + Azure)","Monthly maintenance/renewal revenue"]},
+
+ {t:"ch", id:"ch8", zh:"第八章 高频问题规避 + 香港企业合规红线", en:"Chapter 8 · Avoiding Common Pitfalls + HK Compliance Red Lines", navZh:"合规红线", navEn:"Compliance"},
+ {t:"sub", zh:"8.1 PDPO 个人资料隐私合规红线", en:"8.1 PDPO privacy red lines"},
+ {t:"ol", zh:["禁止将客户证件、隐私信息录入公共知识库","AI 回复内容严禁输出任何用户隐私数据","租户严格隔离，所有数据仅限香港本地存储，禁止出境"],
+   en:["Never enter customer IDs or private info into a public knowledge base","AI replies must never output any user privacy data","Strict tenant isolation; all data stored only in HK, no export"]},
+ {t:"sub", zh:"8.2 跨境出海业务避坑规则", en:"8.2 Cross-border pitfalls to avoid"},
+ {t:"ol", zh:["AI 不得随意承诺价格、交期、物流时效，话术统一做限制","跨境合规相关内容，仅依据企业内部备案资料作答"],
+   en:["AI must not freely promise price, lead time or logistics ETA—constrain scripts uniformly","Answer cross-border compliance only from the company's filed internal materials"]},
+ {t:"sub", zh:"8.3 成本管控避坑", en:"8.3 Cost-control pitfalls"},
+ {t:"ol", zh:["香港区域资源设置按需启停，闲置资源及时关闭","预设月度费用阈值，开启超支告警"],
+   en:["Set HK resources to on-demand start/stop; shut idle resources promptly","Preset monthly budget thresholds and enable overspend alerts"]},
+
+ {t:"ch", id:"ch9", zh:"第九章 标准化验收清单与售后续约体系", en:"Chapter 9 · Standardized Acceptance Checklist and After-sales/Renewal System", navZh:"验收续约", navEn:"Acceptance"},
+ {t:"sub", zh:"9.1 低代码项目验收清单（客户签字确认）", en:"9.1 Low-code acceptance checklist (customer sign-off)"},
+ {t:"check", zh:["中文、粤语、英文三语对话功能正常","企业私有知识库正常调用","7×24 小时询盘接待功能运行稳定","PDPO 隐私合规配置完成","选定发布渠道可正常访问","操作手册交付 + 现场培训完成"],
+   en:["CN/Cantonese/EN tri-lingual chat works correctly","Company-private knowledge base is invoked correctly","7×24 inquiry handling runs stably","PDPO privacy compliance configured","Selected publishing channels accessible","Manual delivered + on-site training completed"]},
+ {t:"sub", zh:"9.2 专业代码项目验收清单", en:"9.2 Pro-code acceptance checklist"},
+ {t:"check", zh:["香港区域所有资源部署完成，运行正常","向量索引构建合规、检索精准","跨境数据、合规文件查询无误","合同分析、数据报表功能正常","全链路审计日志完整可查","网页门户、API 接口正常使用","运维手册、技术文档交付 + 培训完成"],
+   en:["All HK-region resources deployed and running","Vector index built compliantly with precise retrieval","Cross-border data and compliance-file queries correct","Contract analysis and data reporting work","End-to-end audit logs complete and queryable","Web portal and API in normal use","Ops manual and tech docs delivered + training done"]},
+ {t:"sub", zh:"9.3 通用售后承诺（可写入合作协议）", en:"9.3 General after-sales commitments (can be written into the agreement)"},
+ {t:"ol", zh:["技术支持：紧急问题 1 小时响应，常规问题 4 小时响应","免费协助客户完成月度知识库更新","每季度免费进行功能优化与体验升级","免费为企业新员工提供操作培训"],
+   en:["Support: 1-hour response for urgent issues, 4-hour for routine","Free monthly knowledge-base updates","Free quarterly feature optimization and UX upgrades","Free operation training for the company's new staff"]},
+
+ {t:"ch", id:"ch10", zh:"第十章 渠道拓客执行计划", en:"Chapter 10 · Channel Prospecting Execution Plan", navZh:"执行计划", navEn:"Execution"},
+ {t:"ol", zh:["第一周：熟练掌握全套销售话术，搭建各行业演示 Demo","第二周：主攻香港零售、餐饮、小型贸易商户，推进低代码项目快速成交","第三至第四周：拓展会计师楼、律所、大型贸易企业，攻坚专业代码高客单项目","次月：针对存量客户拓展新增场景、推动续约，打造行业标杆案例"],
+   en:["Week 1: Master the full sales scripts and build per-industry demos","Week 2: Target HK retail, F&B and small traders—close low-code projects fast","Weeks 3-4: Expand to accounting firms, law firms and large traders—win high-ticket pro-code projects","Next month: Add new scenarios for existing clients, drive renewals and build flagship cases"]}
+];
+
+const logo = (file, alt) => `<img src="logos/iq/${file}" alt="${alt}" loading="eager" decoding="async">`;
+
+const ICONS = {
+  web: logo('webiq.png','Web IQ'),
+  work: logo('workiq.png','Work IQ'),
+  workD1: logo('workiq-derivative-1.png','Work IQ derivative 1'),
+  workD2: logo('workiq-derivative-2.png','Work IQ derivative 2'),
+  workD3: logo('workiq-derivative-3.png','Work IQ derivative 3'),
+  fabric: logo('fabriciq.png','Fabric IQ'),
+  foundry: logo('foundryiq.png','Foundry IQ'),
+  foundryD1: logo('foundryiq-derivative-1.png','Foundry IQ derivative 1'),
+  foundryD2: logo('foundryiq-derivative-2.png','Foundry IQ derivative 2'),
+  foundryD3: logo('foundryiq-derivative-3.png','Foundry IQ derivative 3')
+};
+
+const IQ = [
+  {main:"web", rel:[], name:"Web IQ", zh:["你如何连接到 Web 智能","来自 Web、新闻、图像与视频的上下文"], en:["How you connect to web intelligence","Context from the web, news, images and video"]},
+  {main:"work", rel:["workD1","workD2","workD3"], name:"Work IQ", zh:["你的员工如何工作","关于人员、协作与工作流的上下文"], en:["How your employees work","Context on people, collaboration, and workflows"]},
+  {main:"fabric", rel:[], name:"Fabric IQ", zh:["你的业务如何运作","关于业务实体、记录系统与操作的上下文"], en:["How your business operates","Context on business entities, systems of record, and actions"]},
+  {main:"foundry", rel:["foundryD1","foundryD2"], name:"Foundry IQ", zh:["你的智能体如何解锁知识","关于策略、权威文档与知识库的上下文"], en:["How your agents unlock knowledge","Context on policies, authoritative documents, and knowledge bases"]}
+];
+
+const conv = OpenCC.Converter({ from:'cn', to:'tw' });
+let LANG = 'en';
+let CURRENT_USER = null;
+let CONTENT_CONFIG = {};
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const bold = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+function tr(s){ return LANG==='en' ? s : (LANG==='tc' ? conv(s) : s); }
+function paragraph(s){
+  const m = s.match(/^([^*]{0,28})\*\*(.+?)\*\*(.*)$/);
+  if(!m) return `<p>${tr(bold(s))}</p>`;
+  const label = tr(esc((m[1]+m[2]).trim()).replace(/[，,：:]$/,''));
+  const body = tr(bold(m[3].trim().replace(/^[。.,，]\s*/,'')));
+  return `<p class="key-p"><span class="key-label">${label}</span><span>${body}</span></p>`;
+}
+
+function deepMerge(target, source){
+  if(!source || typeof source !== 'object' || Array.isArray(source)) return target;
+  for(const [k,v] of Object.entries(source)){
+    if(v && typeof v === 'object' && !Array.isArray(v) && target[k] && typeof target[k] === 'object' && !Array.isArray(target[k])) deepMerge(target[k], v);
+    else target[k] = v;
+  }
+  return target;
+}
+
+function applyContentConfig(){
+  if(!CONTENT_CONFIG || typeof CONTENT_CONFIG !== 'object') return;
+  if(CONTENT_CONFIG.UI) deepMerge(UI, CONTENT_CONFIG.UI);
+  if(CONTENT_CONFIG.PAGE) deepMerge(PAGE, CONTENT_CONFIG.PAGE);
+  if(CONTENT_CONFIG.HOME_BRANCHES) HOME_BRANCHES.splice(0, HOME_BRANCHES.length, ...CONTENT_CONFIG.HOME_BRANCHES);
+  if(CONTENT_CONFIG.R) R.splice(0, R.length, ...CONTENT_CONFIG.R);
+  if(CONTENT_CONFIG.C) C.splice(0, C.length, ...CONTENT_CONFIG.C);
+  if(CONTENT_CONFIG.IQ) IQ.splice(0, IQ.length, ...CONTENT_CONFIG.IQ);
+}
+
+const pageKey = () => ['home','sales-pitch','recruitment-playbook','admin'].includes(location.hash.replace('#','')) ? location.hash.replace('#','') : 'home';
+const copyFor = page => page==='sales-pitch' ? UI[LANG==='en'?'en':'sc'] : PAGE[page==='recruitment-playbook'?'recruitment':page][LANG==='en'?'en':'sc'];
+
+function renderTopNav(active){
+  const items = [...PAGE.nav[LANG==='tc'?'tc':(LANG==='en'?'en':'sc')]];
+  if(CURRENT_USER && CURRENT_USER.role === 'superadmin') items.push(...PAGE.nav.admin);
+  document.getElementById('topnav').innerHTML = items.map(([id,label])=>`<a href="#${id}" data-page="${id}" class="${id===active?'active':''}">${label}</a>`).join('');
+}
+
+function renderHero(u){
+  document.querySelector('[data-i18n="brandT"]').innerHTML = tr(UI[LANG==='en'?'en':'sc'].brandT);
+  document.querySelector('[data-i18n="eyebrow"]').innerHTML = tr(u.eyebrow);
+  document.querySelector('[data-i18n="title"]').innerHTML = tr(u.title);
+  document.querySelector('[data-i18n="lead"]').innerHTML = tr(u.lead);
+  document.getElementById('chips').innerHTML = u.chips.map(c=>`<span class="chip">${tr(c)}</span>`).join('');
+  document.getElementById('metrics').innerHTML = u.metrics.map(m=>{
+    if(Array.isArray(m)) return `<div class="metric"><div class="v">${tr(m[0])}</div><div class="l">${tr(m[1])}</div></div>`;
+    const key = m.k ? `<span class="k">${tr(m.k)}</span>` : '';
+    const label = m.l ? `<div class="l">${tr(m.l)}</div>` : '';
+    const detail = m.d ? `<div class="d">${tr(m.d)}</div>` : '';
+    return `<div class="metric">${key}<div class="v">${tr(m.v || '')}</div>${label}${detail}</div>`;
+  }).join('');
+  document.querySelector('[data-i18n="footer"]').innerHTML = tr(UI[LANG==='en'?'en':'sc'].footer);
+}
+
+function renderIq(show){
+  const section = document.getElementById('iqsection');
+  section.style.display = show ? '' : 'none';
+  if(!show) return;
+  const u = UI[LANG==='en'?'en':'sc'];
+  document.querySelector('[data-i18n="iqEyebrow"]').innerHTML = tr(u.iqEyebrow);
+  document.querySelector('[data-i18n="iqTitle"]').innerHTML = tr(u.iqTitle);
+  document.querySelector('[data-i18n="iqSub"]').innerHTML = tr(u.iqSub);
+  document.getElementById('iqgrid').innerHTML = IQ.map(p=>{
+    const tag = LANG==='en'?p.en[0]:tr(p.zh[0]);
+    const ctx = LANG==='en'?p.en[1]:tr(p.zh[1]);
+    const rel = p.rel.length ? `<div class="iq-rel">${p.rel.map(r=>`<span class="iq-rel-i">${ICONS[r]}</span>`).join('')}</div>` : '';
+    return `<article class="iq-pillar"><div class="iq-top"><span class="iq-icon">${ICONS[p.main]}</span><h3 class="iq-name">${p.name}</h3><p class="iq-tag">${tag}</p>${rel}</div><div class="iq-ctx">${ctx}</div></article>`;
+  }).join('');
+}
+
+function renderPageVisual(page){
+  const visual = document.getElementById('pagevisual');
+  visual.classList.toggle('on', page==='recruitment-playbook');
+  if(page!=='recruitment-playbook'){ visual.innerHTML=''; return; }
+  const isEn = LANG==='en';
+  const steps = isEn ? [
+    ['Connect','20+ target partners / month'],['Profile','70%+ profile completeness'],['Sales Ready','80% pitch rehearsal pass'],['Tech Ready','1 reusable demo completed'],['Activate','2+ customer activities / partner'],['Pipeline','30%+ lead-to-PoC conversion']
+  ] : [
+    ['建联','每月 20+ 目标伙伴'],['画像','70%+ 画像完整度'],['销售就绪','80% 话术演练通过'],['技术就绪','完成 1 个可复用 Demo'],['激活','每伙伴 2+ 客户活动'],['Pipeline','30%+ Lead 转 PoC']
+  ];
+  const status = isEn ? [
+    ['Recruitment coverage','Target pool and ICP fit','78%'],['Readiness build','Sales + tech pitch enablement','64%'],['Pipeline hygiene','Named leads with next action','52%']
+  ] : [
+    ['招募覆盖','目标池与 ICP 匹配','78%'],['能力就绪','Sales + Tech Pitch 赋能','64%'],['管道健康度','实名 Leads 与下一步动作','52%']
+  ];
+  const flow = steps.map((s,i)=>`<div class="process-step"><div class="step-num">${String(i+1).padStart(2,'0')}</div><div class="step-name">${s[0]}</div><div class="step-kpi">${s[1]}</div></div>${i<steps.length-1?'<div class="flow-arrow" aria-hidden="true"></div>':''}`).join('');
+  visual.innerHTML = `<div class="visual-panel"><div class="visual-head"><div><p class="visual-kicker">${isEn?'Operating Flow':'运营流程图'}</p><h2 class="visual-title">${isEn?'Recruitment-to-Pipeline Motion':'经销商招募到 Pipeline 转化路径'}</h2></div><p class="visual-note">${isEn?'Summarize the reseller motion as a measurable funnel: recruit, profile, enable, activate and govern pipeline every week.':'用可度量漏斗总结招募路径：招募、画像、赋能、激活，并用周度 Pipeline 节奏持续管理。'}</p></div><div class="process-flow">${flow}</div><div class="status-board">${status.map(s=>`<div class="status-card"><div class="status-label">${s[0]}</div><div class="status-meta">${s[1]}</div><div class="status-track"><div class="status-fill" style="width:${s[2]}"></div></div></div>`).join('')}</div></div>`;
+}
+
+function renderBlocks(blocks, includeIntro=true){
+  const u = UI[LANG==='en'?'en':'sc'];
+  let html='', toc='', secOpen=false, introOpen=false, introSummaryOpen=false, chN=0;
+  for(const b of blocks){
+    if(b.t==='ch'){
+      if(introSummaryOpen){ html+='</div>'; introSummaryOpen=false; }
+      if(introOpen){ html+='</section>'; introOpen=false; }
+      if(secOpen) html+='</section>';
+      chN++;
+      const title = LANG==='en' ? b.en : tr(b.zh);
+      toc += `<a href="#${b.id}">${title}</a>`;
+      html += `<section class="chapter" id="${b.id}"><div class="ch-eyebrow">${u.chapter.replace('%s',chN)}</div><h2 class="ch-title">${title}</h2>`;
+      secOpen=true; continue;
+    }
+    const txt = LANG==='en'?b.en:b.zh;
+    if(includeIntro && !secOpen && (b.t==='sub' || b.t==='q')){
+      if(!introOpen){ html+='<section class="intro-card">'; introOpen=true; }
+      if(b.t==='sub'){
+        const parts = txt.split(LANG==='en' ? ' · ' : ' ｜ ');
+        html+=`<h2 class="intro-title">${tr(parts[0])}</h2>`;
+        if(parts.length>1) html+=`<div class="intro-tags">${parts.slice(1).map(part=>`<span class="intro-tag">${tr(part)}</span>`).join('')}</div>`;
+      }
+      else {
+        if(!introSummaryOpen){ html+='<div class="intro-summary">'; introSummaryOpen=true; }
+        html+=`<div class="intro-summary-item">${tr(bold(txt))}</div>`;
+      }
+      continue;
+    }
+    if(b.t==='sub') html+=`<h3 class="sub">${tr(txt)}</h3>`;
+    else if(b.t==='min') html+=`<h4 class="min">${tr(txt)}</h4>`;
+    else if(b.t==='xmin') html+=`<h5 class="xmin">${tr(txt)}</h5>`;
+    else if(b.t==='p') html+=paragraph(txt);
+    else if(b.t==='q') html+=`<blockquote class="quote">${tr(bold(txt))}</blockquote>`;
+    else if(b.t==='ul') html+=`<ul class="list">${txt.map(i=>`<li>${tr(bold(i))}</li>`).join('')}</ul>`;
+    else if(b.t==='ol') html+=`<ol class="list">${txt.map(i=>`<li>${tr(bold(i))}</li>`).join('')}</ol>`;
+    else if(b.t==='check') html+=`<ul class="check">${txt.map(i=>`<li>${tr(bold(i))}</li>`).join('')}</ul>`;
+    else if(b.t==='table') html+=`<table class="kpi-table"><thead><tr>${b.headers.map(h=>`<th>${tr(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(row=>`<tr>${row.map(c=>`<td>${tr(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    else if(b.t==='tablel'){
+      const tb = LANG==='en' ? b.en : b.zh;
+      if(tb && tb.headers && tb.rows){
+        html+=`<table class="kpi-table"><thead><tr>${tb.headers.map(h=>`<th>${tr(h)}</th>`).join('')}</tr></thead><tbody>${tb.rows.map(row=>`<tr>${row.map(c=>`<td>${tr(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      }
+    }
+    else if(b.t==='filter'){
+      const labels = LANG==='en'
+        ? [['all','All'],['initial','Initial'],['poc','PoC'],['commercial','Commercial']]
+        : [['all','全部'],['initial','初谈'],['poc','PoC'],['commercial','商务谈判']];
+      html+=`<div class="stage-filter">${labels.map(([k,v],idx)=>`<button type="button" class="filter-btn ${idx===0?'on':''}" data-filter-stage="${k}">${v}</button>`).join('')}</div>`;
+    }
+    else if(b.t==='copy'){
+      const title = LANG==='en' ? (b.enTitle || '') : tr(b.zhTitle || '');
+      const raw = LANG==='en' ? (b.en || '') : (LANG==='tc' ? conv(b.zh || '') : (b.zh || ''));
+      const safeBody = esc(raw).replace(/\n/g,'<br>');
+      const safeAttr = esc(raw).replace(/"/g,'&quot;');
+      const btnText = LANG==='en' ? 'Copy' : '复制';
+      const tags = Array.isArray(b.tags) ? b.tags.join(',') : '';
+      const cls = tags ? 'copy-card filterable' : 'copy-card';
+      const tagAttr = tags ? ` data-tags="${esc(tags)}"` : '';
+      html+=`<div class="${cls}"${tagAttr}><div class="copy-head"><div class="copy-title">${esc(title)}</div><button class="copy-btn" type="button" data-copy="${safeAttr}">${btnText}</button></div><div class="copy-body">${safeBody}</div></div>`;
+    }
+  }
+  if(introSummaryOpen) html+='</div>';
+  if(introOpen) html+='</section>';
+  if(secOpen) html+='</section>';
+  return {html,toc};
+}
+
+function renderHome(){
+  const isEn = LANG==='en';
+  const branches = HOME_BRANCHES.map(b=>{
+    const href = b.id==='capability' ? '#sales-pitch' : (b.id==='growth' ? '#recruitment-playbook' : '#home');
+    return `<div class="frontier-row"><div class="frontier-root">${isEn?b.en:tr(b.zh)}</div><div class="frontier-branch"><div class="branch-head"><div class="branch-name">${isEn?b.en:tr(b.zh)}</div><a class="branch-link" href="${href}">${isEn?'Open playbook':'打开页面'}</a></div><div class="branch-grid">${b.items.map(item=>`<div class="mini-node"><strong>${tr(item[0])}</strong>${tr(item[1])}</div>`).join('')}</div></div></div>`;
+  }).join('');
+  const title = isEn ? 'Frontier Transformation Path' : 'Partner Frontier Transformation 路径';
+  const lead = isEn ? 'Use this home page as the operating map. Each branch becomes a focused execution page; the AI Playbook sits under Skilling System / Sales Pitch, while distributor recruitment becomes the growth operating playbook.' : '首页作为总代伙伴转型总图：每个分支对应一个执行页面。AI Playbook 放在 Skilling System / Sales Pitch，经销商招募则作为 Growth Engine 的运营 Playbook。';
+  document.getElementById('toc').innerHTML = '';
+  document.getElementById('doc').innerHTML = `<section class="page-card"><div class="page-kicker">${isEn?'Operating Map':'运营总图'}</div><h2 class="page-title">${title}</h2><p class="page-lead">${lead}</p><div class="frontier-map">${branches}</div></section>`;
+}
+
+function fmtDate(v){ return v ? new Date(v).toLocaleString() : ''; }
+async function apiJson(url, options={}){
+  const res = await fetch(url, { headers:{'Content-Type':'application/json'}, ...options });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function loadAdminData(){
+  const [usersData, eventsData, configData] = await Promise.all([
+    apiJson('/api/admin/users'), apiJson('/api/admin/events'), apiJson('/api/admin/content-config')
+  ]);
+  return { users: usersData.users || [], events: eventsData.events || [], config: configData.config || {} };
+}
+
+async function renderAdmin(){
+  document.getElementById('toc').innerHTML = '';
+  if(!CURRENT_USER || CURRENT_USER.role !== 'superadmin'){
+    document.getElementById('doc').innerHTML = `<section class="page-card"><h2 class="page-title">Access denied</h2><p class="page-lead">Superadmin access is required.</p></section>`;
+    return;
+  }
+  document.getElementById('doc').innerHTML = `<section class="admin-grid"><div class="admin-section"><h3>Loading admin data...</h3></div></section>`;
+  const { users, events, config } = await loadAdminData();
+  const usersRows = users.map(u=>`<tr><td>${esc(u.display_name||'')}</td><td>${esc(u.email||'')}</td><td>${esc(u.company||'')}</td><td>${esc(u.partner_type||'')}</td><td><span class="status-pill ${esc(u.status)}">${esc(u.status)}</span></td><td>${esc(u.role||'')}</td><td>${fmtDate(u.created_at)}</td><td>${fmtDate(u.last_login_at)}</td><td><div class="admin-actions"><button class="admin-btn" data-user-action="active" data-user-id="${u.id}">Approve</button><button class="admin-btn danger" data-user-action="disabled" data-user-id="${u.id}">Disable</button></div></td></tr>`).join('');
+  const eventRows = events.map(e=>`<tr><td>${fmtDate(e.created_at)}</td><td>${esc(e.event_type||'')}</td><td>${e.success?'Yes':'No'}</td><td>${esc(e.email||'')}</td><td>${esc(e.display_name||'')}</td><td>${esc(e.failure_reason||'')}</td><td>${esc(e.ip_address||'')}</td></tr>`).join('');
+  const configText = JSON.stringify(config, null, 2);
+  document.getElementById('doc').innerHTML = `<section class="admin-grid">
+    <div class="admin-section"><h3>Registered users</h3><p>Approve pending registrations before users can sign in. Superadmin login events are intentionally not recorded.</p><table class="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Company</th><th>Type</th><th>Status</th><th>Role</th><th>Created</th><th>Last login</th><th>Actions</th></tr></thead><tbody>${usersRows || '<tr><td colspan="9">No users.</td></tr>'}</tbody></table></div>
+    <div class="admin-section"><h3>Login and registration events</h3><p>Latest 200 non-superadmin registration/login events.</p><table class="admin-table"><thead><tr><th>Time</th><th>Event</th><th>Success</th><th>Email</th><th>User</th><th>Reason</th><th>IP</th></tr></thead><tbody>${eventRows || '<tr><td colspan="7">No events.</td></tr>'}</tbody></table></div>
+    <div class="admin-section"><h3>Page content configuration</h3><p>Use JSON overrides to configure page content. Supported top-level keys: UI, PAGE, HOME_BRANCHES, IQ, R, C. Leave <code>{}</code> to use built-in content.</p><textarea class="config-editor" id="contentConfigEditor">${esc(configText)}</textarea><button class="admin-btn" id="saveContentConfig" type="button">Save content config</button><div class="admin-msg" id="adminMsg"></div></div>
+  </section>`;
+}
+
+async function updateUserStatus(id, status){
+  await apiJson(`/api/admin/users/${id}`, { method:'PATCH', body:JSON.stringify({ status }) });
+  await renderAdmin();
+}
+
+async function saveContentConfig(){
+  const msg = document.getElementById('adminMsg');
+  msg.classList.remove('error'); msg.textContent = '';
+  try {
+    const config = JSON.parse(document.getElementById('contentConfigEditor').value || '{}');
+    await apiJson('/api/admin/content-config', { method:'PUT', body:JSON.stringify({ config }) });
+    msg.textContent = 'Saved. Refresh the page to apply updated content.';
+  } catch(err){ msg.classList.add('error'); msg.textContent = err.message; }
+}
+
+function render(){
+  const page = pageKey();
+  document.body.dataset.page = page;
+  const u = copyFor(page);
+  renderTopNav(page);
+  renderHero(u);
+  renderIq(page==='sales-pitch');
+  renderPageVisual(page);
+  document.querySelector('[data-i18n="tocTitle"]').innerHTML = page==='home' ? '' : tr(UI[LANG==='en'?'en':'sc'].tocTitle);
+  if(page==='home') renderHome();
+  else if(page==='admin') renderAdmin().catch(err=>{ document.getElementById('doc').innerHTML = `<section class="page-card"><h2 class="page-title">Admin load failed</h2><p class="page-lead">${esc(err.message)}</p></section>`; });
+  else {
+    const rendered = renderBlocks(page==='recruitment-playbook'?R:C, page==='sales-pitch');
+    document.getElementById('doc').innerHTML = rendered.html;
+    document.getElementById('toc').innerHTML = rendered.toc;
+  }
+}
+
+document.querySelectorAll('.lang button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.lang button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    LANG = btn.getAttribute('data-lang');
+    document.documentElement.lang = LANG==='en'?'en':(LANG==='tc'?'zh-Hant':'zh-Hans');
+    document.body.classList.toggle('tc', LANG==='tc');
+    render();
+  });
+});
+
+document.getElementById('menuBtn').addEventListener('click',()=>{
+  const nav = document.getElementById('topnav');
+  const open = nav.classList.toggle('open');
+  document.getElementById('menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+
+document.getElementById('topnav').addEventListener('click',e=>{
+  const link = e.target.closest('[data-page]');
+  if(!link) return;
+  e.preventDefault();
+  history.pushState(null,'','#'+link.dataset.page);
+  document.getElementById('topnav').classList.remove('open');
+  document.getElementById('menuBtn').setAttribute('aria-expanded','false');
+  window.scrollTo({top:0,behavior:'smooth'});
+  render();
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async()=>{
+  await fetch('/api/logout', { method:'POST' }).catch(()=>{});
+  location.href = '/login';
+});
+
+window.addEventListener('hashchange',()=>{
+  if(['#home','#sales-pitch','#recruitment-playbook','#admin'].includes(location.hash)) render();
+});
+
+document.getElementById('doc').addEventListener('click', e=>{
+  const action = e.target.closest('[data-user-action]');
+  if(action){ updateUserStatus(action.dataset.userId, action.dataset.userAction).catch(err=>alert(err.message)); return; }
+  const filterBtn = e.target.closest('[data-filter-stage]');
+  if(filterBtn){
+    const stage = filterBtn.getAttribute('data-filter-stage') || 'all';
+    document.querySelectorAll('.filter-btn[data-filter-stage]').forEach(btn=>btn.classList.toggle('on', btn===filterBtn));
+    document.querySelectorAll('.copy-card.filterable').forEach(card=>{
+      const tags = (card.getAttribute('data-tags') || '').split(',').map(s=>s.trim()).filter(Boolean);
+      const show = stage==='all' || tags.includes(stage);
+      card.classList.toggle('is-hidden', !show);
+    });
+    return;
+  }
+  const copyBtn = e.target.closest('[data-copy]');
+  if(copyBtn){
+    const text = copyBtn.getAttribute('data-copy') || '';
+    navigator.clipboard.writeText(text).then(()=>{
+      const doneText = LANG==='en' ? 'Copied' : '已复制';
+      const idleText = LANG==='en' ? 'Copy' : '复制';
+      copyBtn.classList.add('done');
+      copyBtn.textContent = doneText;
+      setTimeout(()=>{ copyBtn.classList.remove('done'); copyBtn.textContent = idleText; }, 1200);
+    }).catch(()=>{});
+    return;
+  }
+  if(e.target && e.target.id === 'saveContentConfig') saveContentConfig();
+});
+
+window.addEventListener('scroll',()=>{
+  const links=[...document.querySelectorAll('#toc a')];
+  let cur=null;
+  document.querySelectorAll('.chapter').forEach(s=>{ if(s.getBoundingClientRect().top<140) cur=s.id; });
+  links.forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+cur));
+},{passive:true});
+
+async function init(){
+  try {
+    const me = await fetch('/api/me').then(r=>r.ok?r.json():null);
+    CURRENT_USER = me && me.user ? me.user : null;
+    const cfg = await fetch('/api/content-config').then(r=>r.ok?r.json():{config:{}}).catch(()=>({config:{}}));
+    CONTENT_CONFIG = cfg.config || {};
+    applyContentConfig();
+  } finally {
+    render();
+  }
+}
+
+init();
+</script>
+</body>
+</html>

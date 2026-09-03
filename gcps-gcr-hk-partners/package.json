@@ -1,0 +1,22 @@
+{
+  "name": "gcps-gcr-hk-partners-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "2.39.0",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "jwks-rsa": "^3.2.0",
+    "multer": "^2.2.0",
+    "mysql2": "^3.14.3",
+    "pdf-parse": "^1.1.1",
+    "pdfkit": "^0.19.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}

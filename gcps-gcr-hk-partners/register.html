@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GCPS GCR HK Partners · Register</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI+Variable+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="register">
+  <div class="bg"></div>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <b>GCPS GCR HK Partners</b>
+          <span>Microsoft Partner Access Portal</span>
+        </div>
+      </div>
+
+      <div class="kicker">Private Partner Hub</div>
+      <h1>Join the Microsoft channel partner workspace.</h1>
+      <p class="lead">
+        Register with your Microsoft work account and enter the company you represent.
+        An administrator will assign your Partner workspace before access is granted.
+      </p>
+
+      <div class="features">
+        <div class="feature">
+          <strong>Verified work identity</strong>
+          <span>Registration is connected to your Microsoft Entra ID account.</span>
+        </div>
+        <div class="feature">
+          <strong>Partner affiliation</strong>
+          <span>Enter your company name; an administrator assigns the Partner workspace.</span>
+        </div>
+        <div class="feature">
+          <strong>Transformation access</strong>
+          <span>Access your organization's resources after administrator approval.</span>
+        </div>
+        <div class="feature">
+          <strong>Account continuity</strong>
+          <span>Return with the same work account for future access.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Partner registration panel">
+      <nav class="auth-tabs" aria-label="Account access">
+        <a href="/login">Sign in</a>
+        <a class="active" href="/register" aria-current="page">Register</a>
+      </nav>
+
+      <div class="account-strip" id="signedInPanel">
+        <p class="identity"><span id="accountName">-</span><small id="accountEmail">-</small></p>
+        <button type="button" class="btn btn-light" id="btnSignOut">Sign out</button>
+      </div>
+
+      <div id="registerPanel" class="panel on">
+        <h2>Request access</h2>
+        <p>Register with Microsoft Entra ID or your company email. Access begins after administrator approval.</p>
+
+        <form id="localRegisterForm" novalidate>
+          <label for="registerName">Full name</label>
+          <input id="registerName" name="name" autocomplete="name" required>
+
+          <div class="form-row">
+            <div>
+              <label for="registerCompany">Company</label>
+              <input id="registerCompany" name="company" autocomplete="organization" required>
+            </div>
+            <div>
+              <label for="registerTitle">Title</label>
+              <input id="registerTitle" name="title" autocomplete="organization-title">
+            </div>
+          </div>
+
+          <label for="registerEmail">Company email</label>
+          <input id="registerEmail" name="email" type="email" autocomplete="email" required>
+          <p class="field-hint">Personal email addresses such as Gmail, Outlook, Yahoo, or QQ cannot be used.</p>
+
+          <div class="form-row">
+            <div>
+              <label for="registerPassword">Password</label>
+              <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <div>
+              <label for="registerPhone">Phone</label>
+              <input id="registerPhone" name="phone" type="tel" autocomplete="tel">
+            </div>
+          </div>
+
+          <button type="submit" class="btn" id="btnLocalRegister">Submit for approval</button>
+        </form>
+
+        <div class="auth-divider"><span>or register with Microsoft</span></div>
+
+        <form id="entraRegisterForm" novalidate>
+          <label for="entraCompany">Company</label>
+          <input id="entraCompany" name="company" autocomplete="organization" required>
+          <p class="field-hint">Enter your company name. The administrator will assign your Partner workspace.</p>
+          <button type="submit" class="btn btn-microsoft" id="btnRegister"><span class="ms-symbol" aria-hidden="true"></span>Continue with Microsoft Entra ID</button>
+        </form>
+
+        <p class="fine"><strong>Stored securely:</strong> profile details, company name, assigned Partner workspace, session metadata, and a salted password hash. Passwords are never stored in plain text.</p>
+      </div>
+
+      <div id="statusMsg" class="msg">Initializing...</div>
+      <p class="switch-copy">Already registered? <a href="/login">Sign in instead</a></p>
+    </section>
+  </main>
+
+  <script defer src="/vendor/msal-browser.min.js"></script>
+  <script defer src="/app.js"></script>
+</body>
+</html>

@@ -784,8 +784,21 @@
       },
       "overview": {
         "eyebrow": "FY26 Summary",
-        "title": "From Solution Build to Market Win to Business Scale",
-        "description": "What I have built is not a series of short-term wins, but a sustainable partner growth engine for AI and Data. This engine integrates strategic focus, conversion mechanisms, solution standardization, and ecosystem expansion into a cohesive system, validated by measurable pipeline, consumption, and revenue outcomes. Ultimately, my core contribution lies in enabling partners to succeed and, through their success, driving scalable and sustained growth while amplifying Microsoft's value across the ecosystem.",
+        "title": "From Execution to Investment: A Closed-loop Growth Flywheel",
+        "description": "What I have built is not a series of short-term wins, but a sustainable execution-to-investment growth flywheel for AI and Data. This flywheel integrates disciplined execution, market conversion, solution standardization, and ecosystem expansion into one measurable operating loop. It is validated by pipeline growth, consumption acceleration, and revenue outcomes, then reinvested into the next cycle to compound partner and ecosystem performance.",
+        "engine": {
+          "eyebrow": "Execution to Investment",
+          "coreTitle": "AI and Data Growth Flywheel",
+          "nodes": [
+            "Execution Discipline",
+            "Market Conversion",
+            "Pipeline and Consumption",
+            "Revenue Realization",
+            "Strategic Reinvestment",
+            "Standardized Solution Build"
+          ],
+          "caption": "A closed-loop flywheel that continuously turns execution into market wins, consumption and revenue outcomes, and reinvests those outcomes into next-cycle growth capability."
+        },
         "metricsTitle": "Key metrics",
         "metrics": [
           {
@@ -832,8 +845,21 @@
       "certifications": {
         "eyebrow": "Professional Credentials",
         "title": "Certifications",
-        "intro": "15 active credentials across Microsoft, Google Cloud, AWS, and Tencent Cloud — verified from LinkedIn.",
+        "intro": "17 active credentials across Microsoft, Google Cloud, AWS, and Tencent Cloud — verified from LinkedIn.",
         "items": [
+          {
+            "name": "Microsoft Certified: AI Transformation Leader",
+            "issuer": "Microsoft",
+            "issued": "Jun 2026",
+            "credentialId": "565DDC6284F0BBC4"
+          },
+          {
+            "name": "GitHub Copilot",
+            "issuer": "Microsoft",
+            "issued": "Jun 2026",
+            "expires": "Jun 2028",
+            "credentialId": "7B964114D90E7FE7"
+          },
           {
             "name": "Microsoft Certified: Agentic AI Business Solutions Architect",
             "issuer": "Microsoft",
@@ -1204,8 +1230,21 @@
       },
       "overview": {
         "eyebrow": "FY26 总结",
-        "title": "从 Solution Build 到 Market Win 再到 Business Scale",
-        "description": "我所构建的不是一系列短期胜利，而是 AI 和数据领域的可持续伙伴成长引擎。这个引擎集成了战略聚焦、转化机制、方案标准化和生态拓展，形成了一个有机整体，并由可衡量的 pipeline、消耗和营收成果验证。最终，我的核心贡献在于使伙伴成功，通过他们的成功驱动可扩展和可持续的增长，同时放大 Microsoft 在整个生态中的价值。",
+        "title": "从执行到投资：增长飞轮闭环",
+        "description": "我所构建的不是一系列短期胜利，而是面向 AI 与数据伙伴的“执行到投资”可持续增长飞轮。它将执行纪律、市场转化、方案标准化与生态扩展整合为一个可衡量的运营闭环，并通过 Pipeline 增长、消耗加速和营收兑现来验证，再把结果反哺到下一周期，形成持续复利的增长系统。",
+        "engine": {
+          "eyebrow": "从执行到投资",
+          "coreTitle": "AI 与数据增长飞轮",
+          "nodes": [
+            "执行纪律",
+            "市场转化",
+            "Pipeline 与消耗",
+            "营收兑现",
+            "战略再投资",
+            "方案标准化构建"
+          ],
+          "caption": "通过闭环飞轮把执行持续转化为市场赢单、消耗与营收结果，并将成果再投资到下一轮增长能力。"
+        },
         "metricsTitle": "关键指标",
         "metrics": [
           {
@@ -1252,8 +1291,21 @@
       "certifications": {
         "eyebrow": "专业资质",
         "title": "认证",
-        "intro": "覆盖 Microsoft、Google Cloud、AWS、腾讯云的 15 项有效认证 — 数据来源 LinkedIn。",
+        "intro": "覆盖 Microsoft、Google Cloud、AWS、腾讯云的 17 项有效认证 — 数据来源 LinkedIn。",
         "items": [
+          {
+            "name": "Microsoft Certified: AI Transformation Leader",
+            "issuer": "Microsoft",
+            "issued": "2026 年 6 月",
+            "credentialId": "565DDC6284F0BBC4"
+          },
+          {
+            "name": "GitHub Copilot",
+            "issuer": "Microsoft",
+            "issued": "2026 年 6 月",
+            "expires": "2028 年 6 月",
+            "credentialId": "7B964114D90E7FE7"
+          },
           {
             "name": "Microsoft Certified: Agentic AI Business Solutions Architect",
             "issuer": "Microsoft",
@@ -1624,8 +1676,21 @@
       },
       "overview": {
         "eyebrow": "FY26 總結",
-        "title": "從 Solution Build 到 Market Win 再到 Business Scale",
-        "description": "我所構建的不是一系列短期勝利，而是 AI 和數據領域的可持續夥伴成長引擎。這個引擎集成了戰略聚焦、轉化機制、方案標準化和生態拓展，形成了一個有機整體，並由可衡量的 pipeline、消耗和營收成果驗證。最終，我的核心貢獻在於使夥伴成功，通過他們的成功驅動可擴展和可持續的增長，同時放大 Microsoft 在整個生態中的價值。",
+        "title": "從執行到投資：增長飛輪閉環",
+        "description": "我所構建的不是一系列短期勝利，而是面向 AI 與數據夥伴的「執行到投資」可持續增長飛輪。它把執行紀律、市場轉化、方案標準化與生態擴展整合為可衡量的營運閉環，並以 Pipeline 成長、消耗加速與營收兌現驗證，再把成果反哺到下一週期，形成持續複利的增長系統。",
+        "engine": {
+          "eyebrow": "從執行到投資",
+          "coreTitle": "AI 與數據增長飛輪",
+          "nodes": [
+            "執行紀律",
+            "市場轉化",
+            "Pipeline 與消耗",
+            "營收兌現",
+            "戰略再投資",
+            "方案標準化構建"
+          ],
+          "caption": "透過閉環飛輪把執行持續轉化為市場贏單、消耗與營收結果，並將成果再投資到下一輪增長能力。"
+        },
         "metricsTitle": "關鍵指標",
         "metrics": [
           {
@@ -1672,8 +1737,21 @@
       "certifications": {
         "eyebrow": "專業資質",
         "title": "認證",
-        "intro": "涵蓋 Microsoft、Google Cloud、AWS、騰訊雲的 15 項有效認證 — 資料來源 LinkedIn。",
+        "intro": "涵蓋 Microsoft、Google Cloud、AWS、騰訊雲的 17 項有效認證 — 資料來源 LinkedIn。",
         "items": [
+          {
+            "name": "Microsoft Certified: AI Transformation Leader",
+            "issuer": "Microsoft",
+            "issued": "2026 年 6 月",
+            "credentialId": "565DDC6284F0BBC4"
+          },
+          {
+            "name": "GitHub Copilot",
+            "issuer": "Microsoft",
+            "issued": "2026 年 6 月",
+            "expires": "2028 年 6 月",
+            "credentialId": "7B964114D90E7FE7"
+          },
           {
             "name": "Microsoft Certified: Agentic AI Business Solutions Architect",
             "issuer": "Microsoft",

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GCPS GCR HK Partners · Sign in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI+Variable+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="login">
+  <div class="bg"></div>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <b>GCPS GCR HK Partners</b>
+          <span>Microsoft Partner Access Portal</span>
+        </div>
+      </div>
+
+      <div class="kicker">FY27 Partner Frontier Transformation</div>
+      <h1>Turn every AI conversation into a partner plan that wins.</h1>
+      <p class="lead">
+        One connected workspace to shape the customer conversation, build Frontier capability,
+        launch repeatable solutions, and turn partner readiness into measurable pipeline and growth.
+      </p>
+
+      <div class="portal-access-line">
+        <span>Secure work identity</span>
+        <span>Admin-approved Partner access</span>
+        <span>Live shared progress</span>
+      </div>
+
+      <div class="features">
+        <div class="feature">
+          <small>01 · TRANSFORMATION HOME</small>
+          <strong>Lead with customer ambition</strong>
+          <span>Explore the FY27 AI opportunity, Microsoft IQ, eight priority customer conversations, GTM signals, and the actions that move partners from interest to impact.</span>
+        </div>
+        <div class="feature">
+          <small>02 · TECHNICAL ROADMAP</small>
+          <strong>Connect strategy to execution</strong>
+          <span>Plan specializations, skilling priorities, execution schedules, capacity, relationships, and prioritized Partner Offerings in one governed FY27 business plan.</span>
+        </div>
+        <div class="feature">
+          <small>03 · SPECIALIZATION STATUS</small>
+          <strong>Make readiness visible</strong>
+          <span>Track qualifying Specializations, audit milestones, five Frontier Transformation Engineers, 30 skill assessments, and three DP-600 certifications with live progress updates.</span>
+        </div>
+        <div class="feature">
+          <small>04 · SOLUTION BUILD</small>
+          <strong>Build offers that repeat and scale</strong>
+          <span>Move through Discover, Design, Build, Deploy, and Scale with trusted architecture, clear evidence, measurable outcomes, and Microsoft platform alignment.</span>
+        </div>
+        <div class="feature">
+          <small>05 · SALES &amp; GTM</small>
+          <strong>Open a sharper AI conversation</strong>
+          <span>Use customer-conversation guidance, Sales Pitch tools, commercial models, offer activation, and pipeline motions to turn AI scenarios into customer outcomes.</span>
+        </div>
+        <div class="feature">
+          <small>06 · RESELLER RECRUITMENT</small>
+          <strong>Grow the channel systematically</strong>
+          <span>Run partner profiling, connection, sales and technical pitches, events, enablement, lead management, and weekly pipeline reviews through a six-stage playbook.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Sign in panel">
+      <nav class="auth-tabs" aria-label="Account access">
+        <a class="active" href="/login" aria-current="page">Sign in</a>
+        <a href="/register">Register</a>
+      </nav>
+
+      <div class="panel" id="signedInPanel">
+        <h2>Account signed in</h2>
+        <p class="identity"><span id="accountName">-</span><small id="accountEmail">-</small></p>
+        <button type="button" class="btn btn-light" id="btnSignOut">Sign out</button>
+      </div>
+
+      <div class="panel on" id="signinPanel">
+        <h2>Welcome back</h2>
+        <p>Use your registered company email to open the partner portal.</p>
+
+        <form id="localLoginForm" novalidate>
+          <label for="loginEmail">Company email</label>
+          <input id="loginEmail" name="email" type="email" autocomplete="email" required>
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+          <button type="submit" class="btn" id="btnLocalSignIn">Sign in</button>
+        </form>
+
+        <div class="auth-divider"><span>or use your Microsoft work account</span></div>
+        <button type="button" class="btn btn-microsoft" id="btnSignIn"><span class="ms-symbol" aria-hidden="true"></span>Sign in with Microsoft Entra ID</button>
+        <div class="company-email-note"><strong>No Microsoft Entra ID?</strong><span>Register with your company email, name, and organization details.</span></div>
+        <p class="switch-copy">New to the portal? <a href="/register">Create your registration</a></p>
+      </div>
+
+      <div id="statusMsg" class="msg">Initializing...</div>
+    </section>
+  </main>
+
+  <script defer src="/vendor/msal-browser.min.js"></script>
+  <script defer src="/app.js"></script>
+</body>
+</html>
