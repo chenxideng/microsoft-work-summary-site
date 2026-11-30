@@ -1,0 +1,41 @@
+{
+  "note": "Only generic HTML/Vite/TypeScript and logo scaffolding; no old local feature JavaScript/TypeScript was copied. Frontend build remains separate from immutable live dist.",
+  "files": {
+    "vite.config.js": {
+      "sourcePath": "C:\\Users\\chenxideng\\Documents\\microsoft-work-summary-site\\ai-token-health-portal\\vite.config.js",
+      "sha256": "272f11b3aee7a4933a72a6e5009c0cb4c6ace2626e621d07e51cadf3f5760d9c",
+      "kind": "explicit-local-generic-scaffold-only",
+      "sourceGitCommit": null
+    },
+    "tsconfig.json": {
+      "sourcePath": "C:\\Users\\chenxideng\\Documents\\microsoft-work-summary-site\\ai-token-health-portal\\tsconfig.json",
+      "sha256": "753d6645a60b7a32cc8570310d7cabb29ab666d7ffe38cf179fcbb4e31dbb0b9",
+      "kind": "explicit-local-generic-scaffold-only",
+      "sourceGitCommit": null
+    },
+    "index.html": {
+      "sourcePath": "C:\\Users\\chenxideng\\Documents\\microsoft-work-summary-site\\ai-token-health-portal\\index.html",
+      "sha256": "d91275eea205d1d7358c8bd6d6fa1ce84e8cd09992dbe4417f0ee544471e3e6c",
+      "kind": "explicit-local-generic-scaffold-only",
+      "sourceGitCommit": null
+    },
+    "live/index.html": {
+      "sourcePath": "C:\\Users\\chenxideng\\Documents\\microsoft-work-summary-site\\ai-token-health-portal\\live\\index.html",
+      "sha256": "9751d8abafbd6319d354e8b786a83f1f37f676f9f00e8a33441c0b512e36ca1a",
+      "kind": "explicit-local-generic-scaffold-only",
+      "sourceGitCommit": null
+    },
+    "login/index.html": {
+      "sourcePath": "C:\\Users\\chenxideng\\Documents\\microsoft-work-summary-site\\ai-token-health-portal\\login\\index.html",
+      "sha256": "810260adcf94cd4eccb62bcc30eab25b239a515cd6a4ac8a1b6fc24d505899d3",
+      "kind": "explicit-local-generic-scaffold-only",
+      "sourceGitCommit": null
+    },
+    "src/assets/control-tower.svg": {
+      "sourcePath": "C:\\Users\\chenxideng\\Documents\\microsoft-work-summary-site\\ai-token-health-portal\\src\\assets\\control-tower.svg",
+      "sha256": "f63bb443a9976aae6c6289e6d7a0f189768ef2ec0e6ca689483d14408d4d6081",
+      "kind": "explicit-local-generic-scaffold-only",
+      "sourceGitCommit": null
+    }
+  }
+}

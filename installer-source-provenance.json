@@ -1,0 +1,6 @@
+{
+  "sourcePath": "C:\\Users\\chenxideng\\.copilot\\session-state\\98ecb627-1f66-4f2c-a5b5-d153b22ecc43\\files\\installer-audit\\private\\payload-inspection\\install-vm.sh",
+  "sourceSHA256": "77c01fdaabbe54dec9d07dce2441e05f9e932697d6a5b06543d3d4d9d21158d5",
+  "kind": "authorized-generic-v1.5.0-install-vm-source",
+  "note": "Only this explicitly permitted generic script was read; original customer ZIP/credentials/SEA were not read or reconstructed."
+}

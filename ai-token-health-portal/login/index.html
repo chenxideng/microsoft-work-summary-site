@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      (() => {
+        const param = new URLSearchParams(window.location.search).get("scoutTheme");
+        const theme =
+          param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
+    <script>
+      (() => {
+        const param = new URLSearchParams(window.location.search).get("scoutTheme");
+        let saved;
+        try { saved = localStorage.getItem("ai-portal-theme"); } catch {}
+        document.documentElement.setAttribute("data-theme", param === "dark" || (param !== "light" && saved === "dark") ? "dark" : "light");
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="../src/assets/control-tower.svg?inline" />
+    <meta name="description" content="Secure access to AI Consumption Control Tower. Explore Azure usage and billing, in-app alert policies, and clearly labeled synthetic Demo scenarios." />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sign in | AI Consumption Control Tower</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="../src/login.tsx"></script>
+  </body>
+</html>

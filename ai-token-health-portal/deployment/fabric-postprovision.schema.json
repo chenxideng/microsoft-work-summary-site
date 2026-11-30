@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Control Tower Fabric deployment stdin schemaVersion 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "authenticationTenantId", "applicationTenantId", "capacityId",
+    "workspaceId", "workspaceName", "sqlDatabaseId", "lakehouseId", "sqlServer",
+    "sqlDatabase", "sqlPort", "fabricAccessToken", "fabricExpiresOnTimestamp",
+    "sqlAccessToken", "sqlExpiresOnTimestamp"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "authenticationTenantId": { "type": "string", "format": "uuid" },
+    "applicationTenantId": { "type": "string", "format": "uuid" },
+    "capacityId": { "type": "string", "format": "uuid" },
+    "workspaceId": { "type": "string", "format": "uuid" },
+    "workspaceName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sqlDatabaseId": { "type": "string", "format": "uuid" },
+    "lakehouseId": { "type": "string", "format": "uuid" },
+    "sqlServer": { "type": "string", "minLength": 1, "maxLength": 253 },
+    "sqlDatabase": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sqlPort": { "const": 1433 },
+    "fabricAccessToken": { "type": "string", "minLength": 1, "writeOnly": true },
+    "fabricExpiresOnTimestamp": { "type": "number", "description": "Future finite expiry in milliseconds." },
+    "sqlAccessToken": { "type": "string", "minLength": 1, "writeOnly": true },
+    "sqlExpiresOnTimestamp": { "type": "number", "description": "Future finite expiry in milliseconds." },
+    "notebookId": { "type": "string", "format": "uuid", "description": "Required only for --fabric-run-analysis and --fabric-analysis-status; forbidden for --fabric-postprovision." },
+    "jobId": { "type": "string", "format": "uuid", "description": "Required only for --fabric-analysis-status." }
+  },
+  "description": "One UTF-8 JSON object, maximum 65536 input bytes. Runtime validates future finite expiry, exact command-specific keys, trusted target metadata, and sqlPort 1433. No token may be supplied in argv or persisted environment files."
+}

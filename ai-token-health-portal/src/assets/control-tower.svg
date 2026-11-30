@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <style>
+    :root {
+      --cp-surface: #ffffff;
+      --cp-border: #dedede;
+      --cp-link: #2f5bb7;
+    }
+  </style>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="var(--cp-surface)" stroke="var(--cp-border)" stroke-width="1.5"/>
+  <path d="M14 32h8l6-17 9 34 6-17h7" fill="none" stroke="var(--cp-link)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

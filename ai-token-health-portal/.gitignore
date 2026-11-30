@@ -1,0 +1,14 @@
+node_modules/
+out/
+installer/.build/
+test-results/
+playwright-report/
+.env
+*.pem
+*.key
+*.sqlite
+*.sqlite-*
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/

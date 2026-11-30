@@ -1,0 +1,7 @@
+.terraform/
+.state/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+*.log

@@ -1,0 +1,35 @@
+{
+  "sourcePath": "C:\\Users\\chenxideng\\.copilot\\session-state\\98ecb627-1f66-4f2c-a5b5-d153b22ecc43\\files\\installer-audit\\fabric-deployment",
+  "sourceFiles": {
+    ".gitignore": "e884db0f01a56b124801445a26f38751dbb0eaba7856d182471d537c6ac3f1b3",
+    ".terraform.lock.hcl": "c6cd4d0e8f1fd58ad610dc229e8dc176a9f743f909086a079ca6f07bf6efa531",
+    "backend.tf": "9bb0a768bbf8d1d69a2e1da9792a9ce4d4adba6ea7ded2cfcc0694fff0eba26d",
+    "Deploy-Fabric.ps1": "f4c7401b290ec7c97df01549f2c663cc79320bdc0592f0739ed09e53f13616e9",
+    "main.tf": "611ff906c9c2398cece428243c133939292670dff448fe9ec532de59bc6d711e",
+    "outputs.tf": "3ce03cf7a4b0b365b803aa23cc5b5841cd0b6dfc43028c5096e038b4b6d041e4",
+    "README.md": "3bb7b35723f9738e622e2f068dc32137531c1465714b291794b57855d4ec1061",
+    "runtime-grants.sql": "1d70ebdb17be97200dea551331e0e1e425e0e748dabbcd88fa40f71d9347a040",
+    "RUNTIME-SQL.md": "20e79b6d8ef82907938d2b671576d6fa2e30771380b9409b249e845f370437cd",
+    "variables.tf": "29bb3b977d7d1a1b4184b3e0e4700ff9eda1e6b9d46ce48f590ce1f3984339b5",
+    "versions.tf": "fed78776755f7440f29f4f64500359b3f872bf5c3d5affe90505093ed0b6b8e9"
+  },
+  "parentValidated": [
+    "AST",
+    "terraform validate",
+    "existing-current-Trial 3-resource apply",
+    "repeat plan zero changes",
+    "WhatIf/InfrastructureOnly"
+  ],
+  "compiledPostprovisionInvocationValidated": false,
+  "runtimeIdentityValidated": false,
+  "excludedWithoutReading": [
+    ".state",
+    ".terraform",
+    "tfstate",
+    "tfplan",
+    "token files"
+  ],
+  "latestPublicResourcesCopiedExactly": true,
+  "packagingNote": "Exact parent PS-only plaintext version preflight correction; installed SSH invocation remains parent-owned.",
+  "documentationOnlyRefresh": true
+}

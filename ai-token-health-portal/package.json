@@ -1,0 +1,62 @@
+{
+  "name": "ai-token-health-portal",
+  "version": "1.5.3",
+  "private": true,
+  "description": "AI Consumption Control Tower: Fabric-ready AI usage health and optimization",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "start": "node server.js",
+    "cli": "node compiled-entry.js",
+    "build:backend": "node installer/build-backend.js",
+    "build:installer": "node installer/build-release.js",
+    "verify:frontend": "node installer/verify-frontend.js",
+    "test:installer": "node --test test/fabric-cli.test.js test/compiler.test.js test/wrapper.test.js",
+    "test:sea": "node --test test/sea-cli.test.js",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test test/*.test.js",
+    "test:ui": "playwright test",
+    "test:login": "playwright test --config playwright.login.config.js",
+    "login:hash": "node portal-credentials.js",
+    "fabric:discover": "node setup-fabric.js discover",
+    "fabric:provision": "node setup-fabric.js provision",
+    "fabric:initialize": "node setup-fabric.js initialize",
+    "fabric:publish-demo": "node publish-demo.js",
+    "fabric:collect": "node collect-fabric.js",
+    "check": "node --check server.js && node --check portal-auth.js && node --check portal-credentials.js && node --check analytics.js && node --check fabric.js && node --check azure-auth.js && node --check azure-data.js && node --check azure-aggregate.js && node --check alerts.js && node --check alert-identity.js && node --check alert-store.js && node --check alert-monitor.js && node --check setup-fabric.js && node --check demo-content.js && node --check publish-demo.js && node --check collect-fabric.js && node --check access-geolocation.js && node --check access-log-store.js && node --check access-logging.js && node --check foundry-metrics.js && node --check version.js && node --check cli-input.js && node --check compiled-entry.js && node --check fabric-cli.js && node --check installer/build-backend.js && node --check installer/build-release.js && node --check installer/wrapper.js && node --check installer/verify-frontend.js && node --check installer/compile-bytecode.cjs && node --check installer/sea-bootstrap.cjs"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.13.0",
+    "@azure/msal-browser": "^4.26.0",
+    "express": "^4.21.2",
+    "jose": "^6.1.0",
+    "lucide-react": "^0.468.0",
+    "mssql": "^11.0.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "yazl": "^3.3.1",
+    "opencc-js": "1.4.2",
+    "mmdb-lib": "3.0.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "bytenode": "2.1.0",
+    "esbuild": "0.25.12",
+    "node": "22.23.4",
+    "postject": "1.0.0-alpha.6",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "node@22.23.4": true
+  }
+}
