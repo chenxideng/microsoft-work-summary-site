@@ -22,6 +22,11 @@
     Private local Terraform state and plan directory.
 .PARAMETER InfrastructureOnly
     Creates the platform without claiming schema or runtime readiness.
+.PARAMETER RunAnalysis
+    Explicitly starts the analysis notebook and waits for Completed. Resumes a
+    saved job instead of submitting another run.
+.PARAMETER AnalysisTimeoutSeconds
+    Maximum wait for notebook completion, excluding an in-flight status request.
 .EXAMPLE
     ./Deploy-Fabric.ps1 -AzureCliAccountId <profile> -TenantId <tenant> -CapacityId <capacity> -InfrastructureOnly
 .NOTES
@@ -39,6 +44,9 @@ param(
     [string]$WorkspaceName = 'AI-Consumption-Control-Tower',
     [string]$StateDirectory = (Join-Path $PSScriptRoot '.state'),
     [switch]$InfrastructureOnly,
+    [switch]$RunAnalysis,
+    [ValidateRange(60, 7200)]
+    [int]$AnalysisTimeoutSeconds = 1800,
     [guid]$ApplicationTenantId,
     [string]$SshHost,
     [int]$SshPort = 22,
@@ -67,15 +75,114 @@ function Get-DeploymentToken {
         throw "Cannot obtain the authorized deployment token for $Resource."
     }
     $Token = $Json | ConvertFrom-Json
-    if (-not $Token.accessToken -or -not $Token.expires_on) {
-        throw 'Azure CLI returned an incomplete token response.'
+    $Expires = 0L
+    if (-not $Token.accessToken -or $Token.tenant -ne $TenantId.ToString() -or
+        -not [long]::TryParse([string]$Token.expires_on, [ref]$Expires) -or
+        $Expires -le [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 30) {
+        throw 'Azure CLI returned an incomplete, expired or wrong-tenant deployment token. Sign in to the intended Fabric tenant.'
     }
     return $Token
+}
+
+function Invoke-InstalledFabricCommand {
+    param(
+        [ValidateSet('--fabric-postprovision', '--fabric-run-analysis', '--fabric-analysis-status')]
+        [string]$Command,
+        [hashtable]$Context,
+        [string[]]$SshArguments
+    )
+    $Request = @{} + $Context
+    $FabricToken = $null
+    $SqlToken = $null
+    try {
+        $FabricToken = Get-DeploymentToken -Resource 'https://api.fabric.microsoft.com'
+        $SqlToken = Get-DeploymentToken -Resource 'https://database.windows.net/'
+        $Request.fabricAccessToken = $FabricToken.accessToken
+        $Request.fabricExpiresOnTimestamp = ([long]$FabricToken.expires_on * 1000)
+        $Request.sqlAccessToken = $SqlToken.accessToken
+        $Request.sqlExpiresOnTimestamp = ([long]$SqlToken.expires_on * 1000)
+        $ResultJson = $Request | ConvertTo-Json -Compress |
+            & ssh @SshArguments "sudo -n /var/www/ai-token-health-portal/current/control-tower $Command"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Installed $Command failed. Preserve the deployment/job receipts and inspect the explicit error; runtime readiness was not established."
+        }
+        $Result = ($ResultJson -join "`n") | ConvertFrom-Json
+        foreach ($Name in @('workspaceId', 'capacityId', 'sqlDatabaseId', 'lakehouseId')) {
+            if ($Result.$Name -ne $Context[$Name]) {
+                throw "Installed $Command returned a different $Name."
+            }
+        }
+        if ($Result.schemaVersion -ne 1 -or
+            ($Context.notebookId -and $Result.notebookId -ne $Context.notebookId) -or
+            ($Context.jobId -and $Result.jobId -ne $Context.jobId)) {
+            throw "Installed $Command returned an unexpected schema, notebook or job."
+        }
+        return $Result
+    }
+    finally {
+        $Request.Clear()
+        $FabricToken = $null
+        $SqlToken = $null
+    }
+}
+
+function Wait-FabricAnalysis {
+    param(
+        [hashtable]$Context,
+        [string[]]$SshArguments,
+        [string]$ReceiptPath,
+        [int]$TimeoutSeconds
+    )
+    if (Test-Path -LiteralPath $ReceiptPath) {
+        $Job = Get-Content -LiteralPath $ReceiptPath -Raw | ConvertFrom-Json
+        foreach ($Name in @('workspaceId', 'capacityId', 'sqlDatabaseId', 'lakehouseId', 'notebookId')) {
+            if ($Job.$Name -ne $Context[$Name]) {
+                throw 'The saved analysis job belongs to a different target. No job was started; restore the correct private state directory.'
+            }
+        }
+    }
+    else {
+        $Job = Invoke-InstalledFabricCommand -Command '--fabric-run-analysis' `
+            -Context $Context -SshArguments $SshArguments
+        if ($Job.status -ne 'Accepted') {
+            throw 'Fabric did not accept the requested notebook run.'
+        }
+    }
+    $JobId = [guid]::Empty
+    if (-not [guid]::TryParse([string]$Job.jobId, [ref]$JobId) -or $JobId -eq [guid]::Empty) {
+        throw 'The analysis job receipt has no valid job ID. Inspect the notebook run history before submitting again.'
+    }
+    [IO.File]::WriteAllText($ReceiptPath, ($Job | ConvertTo-Json -Depth 10), [Text.UTF8Encoding]::new($false))
+    $StatusContext = @{} + $Context
+    $StatusContext.jobId = $JobId.ToString()
+    $Deadline = (Get-Date).ToUniversalTime().AddSeconds($TimeoutSeconds)
+    while ($true) {
+        if ((Get-Date).ToUniversalTime() -ge $Deadline) {
+            throw "Analysis completion timed out. Job $JobId is retained in $ReceiptPath. Rerun the same command with -RunAnalysis to resume this job, not submit a duplicate."
+        }
+        $Job = Invoke-InstalledFabricCommand -Command '--fabric-analysis-status' `
+            -Context $StatusContext -SshArguments $SshArguments
+        if ($Job.status -notin @('NotStarted', 'InProgress', 'Completed')) {
+            throw "Analysis did not complete successfully (status: $($Job.status)). Inspect job $JobId before retrying; no duplicate was submitted."
+        }
+        [IO.File]::WriteAllText($ReceiptPath, ($Job | ConvertTo-Json -Depth 10), [Text.UTF8Encoding]::new($false))
+        if ($Job.status -eq 'Completed') {
+            return $Job
+        }
+        Write-Host "Analysis $JobId is $($Job.status); waiting for Completed."
+        $Remaining = ($Deadline - (Get-Date).ToUniversalTime()).TotalSeconds
+        if ($Remaining -gt 0) {
+            Start-Sleep -Seconds ([Math]::Min(15, $Remaining))
+        }
+    }
 }
 #endregion
 
 #region Main Execution
 if ($MyInvocation.InvocationName -ne '.') {
+    if ($InfrastructureOnly -and $RunAnalysis) {
+        throw '-RunAnalysis requires schema/notebook initialization and cannot be combined with -InfrastructureOnly.'
+    }
     $script:TerraformPath = (Get-Command terraform -ErrorAction Stop).Source
     Get-Command az -ErrorAction Stop | Out-Null
     if ($WorkspaceName -notmatch '^[A-Za-z0-9-]{1,80}$') {
@@ -232,8 +339,6 @@ if ($MyInvocation.InvocationName -ne '.') {
             }
             return
         }
-        $FabricToken = Get-DeploymentToken -Resource 'https://api.fabric.microsoft.com'
-        $SqlToken = Get-DeploymentToken -Resource 'https://database.windows.net/'
         $Request = @{
             schemaVersion = 1
             authenticationTenantId = $TenantId.ToString()
@@ -246,21 +351,25 @@ if ($MyInvocation.InvocationName -ne '.') {
             sqlServer = $Deployment.sql_server
             sqlPort = $Deployment.sql_port
             sqlDatabase = $Deployment.sql_database
-            fabricAccessToken = $FabricToken.accessToken
-            fabricExpiresOnTimestamp = ([long]$FabricToken.expires_on * 1000)
-            sqlAccessToken = $SqlToken.accessToken
-            sqlExpiresOnTimestamp = ([long]$SqlToken.expires_on * 1000)
         }
-        $ResultJson = $Request | ConvertTo-Json -Compress | & ssh @SshArguments 'sudo -n /var/www/ai-token-health-portal/current/control-tower --fabric-postprovision'
-        if ($LASTEXITCODE -ne 0) {
-            throw 'Installed Fabric post-provisioning failed. Check the explicit error; runtime readiness was not established.'
-        }
-        $Result = ($ResultJson -join "`n") | ConvertFrom-Json
+        $Result = Invoke-InstalledFabricCommand -Command '--fabric-postprovision' `
+            -Context $Request -SshArguments $SshArguments
         if ($Result.initialized -ne $true -or $Result.database -ne 'connected' -or
-            $Result.workspaceId -ne $Deployment.workspace_id -or -not $Result.notebookId) {
+            -not $Result.notebookId) {
             throw 'Installed post-provisioning did not return the expected verified result.'
         }
+        [IO.File]::WriteAllText(
+            (Join-Path $StateDirectory 'postprovision.json'),
+            ($Result | ConvertTo-Json -Depth 10),
+            [Text.UTF8Encoding]::new($false)
+        )
         $Result
+        if ($RunAnalysis) {
+            $Request.notebookId = $Result.notebookId
+            Wait-FabricAnalysis -Context $Request -SshArguments $SshArguments `
+                -ReceiptPath (Join-Path $StateDirectory 'analysis.json') `
+                -TimeoutSeconds $AnalysisTimeoutSeconds
+        }
         Write-Output 'Schema and notebook creation verified. Configure and test the separate runtime identity before claiming service database readiness.'
     }
     finally {

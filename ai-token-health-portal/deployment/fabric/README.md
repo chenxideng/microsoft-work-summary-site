@@ -1,7 +1,7 @@
 ---
 title: Fabric Deployment for AI Consumption Control Tower
 description: Repeatable deployment on an explicitly selected existing capacity, with separate deployment and runtime identities
-ms.date: 2026-11-30
+ms.date: 2026-12-01
 ---
 
 ## Scope
@@ -20,6 +20,47 @@ to skip validation or switch to paid capacity.
 Azure Live has a separate delegated sign-in configuration. Complete
 [Azure Live web sign-in](#azure-live-web-sign-in) when you need real Azure
 inventory and telemetry. Fabric deployment alone does not configure it.
+
+## What counts as a successful deployment
+
+These are separate acceptance gates. Do not stop at resource creation or a
+healthy Demo page.
+
+| Gate | Required evidence |
+| --- | --- |
+| Installed website | Public HTTPS succeeds with a valid certificate; first password rotation and installation activation succeed |
+| Fabric platform and analysis | `deployment.json` identifies the requested existing capacity and new items; `postprovision.json` reports schema initialization; `analysis.json` reports the actual job `Completed` |
+| Unattended website storage | The service's approved runtime identity connects and performs its required scoped SQL operations; real alert creation/read/update/delete passes |
+| Azure Live | Actual Microsoft browser sign-in and the signed-in user's authorized resource/metric reads succeed; no injected CLI token or Demo substitute |
+
+`platformReady`, `initialized`, a submitted job, and an administrator SQL
+connection do not establish the unattended-storage gate. A missing runtime
+identity must be resolved before claiming that every platform function works.
+
+## 繁體中文部署順序
+
+1. 先完成 ZIP 根目錄 `install-guide.txt` 的 VM、HTTPS、首次改密碼及安裝啟用。
+   網站 `/ai-finops/healthz` 回覆成功，不代表已接通 Fabric。
+2. 在工作站準備 PowerShell 7、Azure CLI、Terraform 及 OpenSSH。
+   所有 Fabric 命令在解壓後的 `fabric-deployment` 資料夾執行，不是在 Linux Bash。
+   以有權建立工作區及項目的 Fabric 帳號登入，明確選擇現有啟用中的 Trial。
+3. 依下方 [Deploy](#deploy) 命令填入自己的 ID、VM DNS、SSH 帳號、
+   私鑰與已核對的主機公鑰檔。保留 `-RunAnalysis`，腳本才會明確執行
+   Notebook 並等待真正 `Completed`；不會自動排程或填入假資料。
+4. 檢查 `.state/deployment.json`、`.state/postprovision.json`、
+   `.state/analysis.json`。再次執行完全相同的命令，Terraform 應無變更，
+   Notebook 應沿用已記錄的 job 並重新查證，不是再次提交。
+5. 依 [RUNTIME-SQL.md](./RUNTIME-SQL.md) 準備獨立的核准後臺身分、
+   SQL item Read 及資料表權限，設定受保護的 VM 環境檔，再驗證實際告警操作。
+   管理員登入成功、工作區身分、網站 HTTPS 憑證都不能取代 VM 的後臺憑證。
+6. Azure Live 另依 [Azure Live web sign-in](#azure-live-web-sign-in)
+   設定 Microsoft 應用與實際瀏覽器登入。最後核對網站、Fabric、
+   權限邊界及資料；缺資料或被限流時不可宣稱消耗為零。
+
+若等待逾時，不要刪除 Terraform state 或重建工作區。保留 job 記錄，
+重跑相同 `-RunAnalysis` 命令續查。若 job 已失敗，先在 Fabric 查閱該 job
+的錯誤，修正後只將 `.state/analysis.json` 改名保留，再明確執行新 job。
+詳細處置見 [Analysis completion and retry](#analysis-completion-and-retry)。
 
 ## Prerequisites
 
@@ -71,7 +112,8 @@ From this folder on the deployment workstation, run:
   -SshHost <full-vm-dns-name> `
   -SshUser <vm-administrator> `
   -SshKeyPath <protected-private-key-path> `
-  -SshKnownHostsPath <verified-known-hosts-path>
+  -SshKnownHostsPath <verified-known-hosts-path> `
+  -RunAnalysis
 ```
 
 The Fabric authentication tenant and the application/customer tenant can differ.
@@ -84,9 +126,66 @@ deployment tokens to the installed command through SSH stdin only. Tokens,
 passwords, certificates and login caches are not written into Terraform files,
 the release archive or persistent service configuration.
 
+Keep the same private `-StateDirectory` for subsequent runs; its default is
+`.state` in this folder. The script saves these non-secret receipts there:
+
+| File | Meaning |
+| --- | --- |
+| `deployment.json` | Verified actual workspace, SQL Database, Lakehouse, capacity and normalized SQL endpoint |
+| `postprovision.json` | Actual schema initialization result and Notebook ID |
+| `analysis.json` | Actual submitted job ID and last verified job status, only when `-RunAnalysis` is requested |
+
+`terraform.tfstate`, saved plans and provider caches also live in that directory.
+Keep the complete directory private and backed up; do not put it in Git or
+send it with the installer. Receipts never contain deployment access tokens.
+
 Use `-WhatIf` to inspect without applying. Use `-InfrastructureOnly` only when
 you intentionally want platform resources without schema or runtime setup.
 That mode explicitly reports that the schema and runtime are not ready.
+It cannot be combined with `-RunAnalysis`. Omitting `-RunAnalysis` initializes
+the schema/Notebook but does not execute it or prove its completion.
+
+### Analysis completion and retry
+
+The explicit `-RunAnalysis` option submits one analysis run and polls its
+actual status. The default completion budget is 1,800 seconds, excluding an
+in-flight status request. `-AnalysisTimeoutSeconds` can explicitly set a
+60-to-7,200-second budget when the approved Trial has a slower Spark start.
+The deployment-user tokens are obtained afresh for each installed command,
+remain on stdin, and are not installed as service credentials.
+
+Require `status: "Completed"` in `.state/analysis.json`. `Accepted`,
+`NotStarted`, `InProgress`, `Deduped`, a failed job or a timeout is not success.
+The Notebook separately waits up to 600 seconds for all required mirrored
+source tables before writing history. A newly initialized empty schema is
+valid: a completed analysis with zero actual rows must remain `no_data`,
+not fabricated consumption.
+
+If the wait times out or the connection is interrupted, rerun the identical
+deployment command with the same state directory and `-RunAnalysis`. It
+revalidates the platform and resumes the saved job instead of submitting
+another one. Even a saved `Completed` result is queried again.
+
+For an actual failed/cancelled/deduplicated job, inspect that exact job in
+Fabric first. After fixing the reported cause, keep the old receipt by
+renaming only `.state/analysis.json`, then explicitly rerun `-RunAnalysis`.
+Never delete `terraform.tfstate`, change targets, silently overwrite the
+Notebook definition or insert fake SQL rows to force mirroring readiness.
+
+Check the three receipts on the deployment workstation:
+
+```powershell
+$Deployment = Get-Content -LiteralPath '.\.state\deployment.json' -Raw | ConvertFrom-Json
+$Setup = Get-Content -LiteralPath '.\.state\postprovision.json' -Raw | ConvertFrom-Json
+$Analysis = Get-Content -LiteralPath '.\.state\analysis.json' -Raw | ConvertFrom-Json
+if (-not $Setup.initialized -or $Setup.database -ne 'connected' `
+    -or $Setup.workspaceId -ne $Deployment.workspace_id `
+    -or $Analysis.workspaceId -ne $Deployment.workspace_id `
+    -or $Analysis.notebookId -ne $Setup.notebookId -or $Analysis.status -ne 'Completed') {
+    throw 'Fabric platform/schema/analysis acceptance is incomplete. Keep the receipts and inspect the explicit error.'
+}
+'Fabric platform, schema and actual analysis completion verified; runtime identity is a separate acceptance gate.'
+```
 
 ## Configure the runtime identity
 
@@ -98,6 +197,12 @@ dedicated runtime identity with only the required database permissions.
 * For cross-tenant deployments, use an approved application/service principal in the Fabric authentication tenant with the supported certificate flow
 * Keep certificate private keys outside the ZIP and Git, readable only by the intended service identity
 * Never deploy the administrator's Azure CLI login cache or store an administrator token as a runtime credential
+
+Fabric can create a managed application whose description is
+`An identity representing a Fabric Workspace.` Its name can match your
+platform name. It is not a VM runtime application: do not append VM
+certificates, export credentials, or change its management association.
+Use an explicitly approved VM workload identity instead.
 
 Follow the certificate and permission procedure in
 [RUNTIME-SQL.md](./RUNTIME-SQL.md). Use
