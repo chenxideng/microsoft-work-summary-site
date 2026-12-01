@@ -1,6 +1,6 @@
 {
   "name": "ai-token-health-portal",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "private": true,
   "description": "AI Consumption Control Tower: Fabric-ready AI usage health and optimization",
   "type": "module",

@@ -99,6 +99,18 @@ to 600 seconds for every required source table before any history write,
 without fake seed rows or hiding authorization errors. Existing authored
 Notebook definitions are never silently overwritten by name.
 
+VM-to-Fabric runtime connection (v1.5.4 or newer):
+After registering the approved workload certificate or managed identity and
+granting SQL-item Read plus the exact table permissions, follow the
+Connect-FabricRuntime.ps1 instructions in fabric-deployment/README.md.
+Run check-only first, then explicitly -Apply. The VM tests its actual service
+identity before changing settings, backs up the protected environment and
+rolls back a failed service startup. Never send admin tokens or private keys
+in the connection JSON. Runtime health must show fabricRuntime.status and
+alerts.database as connected; local controlPlane SQLite is not Fabric proof.
+The optional -EnableUsage requires a real complete dbo.ai_usage_daily view.
+It does not create ingestion data or enable background monitoring.
+
 Keep this ZIP and credential files private. Remove temporary-password files
 after first-login rotation. Compilation reduces readable source exposure but
 does not prevent administrator reverse engineering; frontend JS is inspectable.
@@ -163,6 +175,17 @@ token 或 CLI 快取。管理員 SQL 連線成功，不代表運行身分已驗�
 fabric-deployment/MIRROR-READINESS.md。所附分析資源最多等待 600 秒，
 先確認所有必要來源資料表，再開始寫入歷史；不填入假資料、不隱藏授權錯誤，
 亦不會依名稱默默覆寫既有筆記本內容。
+
+VM 連接 Fabric 後臺（v1.5.4 或更新版本）：
+先核准獨立的工作負載憑證或受支援的 VM 管理身分，並完成 SQL item Read
+及指定資料表權限。依 fabric-deployment/README.md 的
+Connect-FabricRuntime.ps1 命令，先執行唯讀檢查，成功後再明確加上 -Apply。
+程式以實際服務帳號驗證，不會使用管理員 token 或 CLI 快取；只在成功後
+備份並更新受保護設定。服務啟動驗證失敗會回復，不會假裝已連線。
+healthz 的 fabricRuntime.status 與 alerts.database 都須為 connected；
+controlPlane 的 SQLite 不是 Fabric。不要在連線 JSON 放 token 或私鑰。
+只有真實 dbo.ai_usage_daily view 完整可讀時才加 -EnableUsage；
+此流程不會填假資料、建立用量來源或自行啟用背景監控。
 
 請妥善保管 ZIP；首次更改密碼後刪除臨時密碼檔。
 編譯可減少直接暴露後端源碼，但不能防止管理員逆向工程；前端 JS 仍可檢視。

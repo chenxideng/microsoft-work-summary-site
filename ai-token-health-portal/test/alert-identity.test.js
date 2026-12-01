@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAlertCredential } from '../alert-identity.js';
+import { createAlertCredential, createFabricCredential } from '../alert-identity.js';
 
 function fixture() {
   const calls = [];
@@ -54,4 +54,20 @@ test('local development remains tenant-scoped and the SQL tenant never leaks int
     { name: 'DefaultAzureCredential', args: [{ tenantId: 'customer', managedIdentityClientId: undefined }] }
   ]);
   assert.throws(() => createAlertCredential(env, 'other', mock.types), /Unsupported alert identity/);
+});
+
+test('explicit usage-reader runtime authentication cannot fall back to a developer account or unrelated standard SDK identity', () => {
+  const mock = fixture();
+  const env = { FABRIC_SQL_AUTH_MODE: 'certificate', FABRIC_SQL_AUTH_TENANT_ID: 'fabric',
+    FABRIC_SQL_CLIENT_ID: 'usage', FABRIC_SQL_CERTIFICATE_PATH: '/private/runtime.pem',
+    AZURE_CLIENT_SECRET: 'unrelated-fixture-secret' };
+  createFabricCredential(env, mock.types);
+  createFabricCredential({ FABRIC_SQL_AUTH_MODE: 'managed-identity', FABRIC_SQL_CLIENT_ID: 'managed' }, mock.types);
+  assert.deepEqual(mock.calls, [
+    { name: 'ClientCertificateCredential', args: ['fabric', 'usage', '/private/runtime.pem'] },
+    { name: 'ManagedIdentityCredential', args: [{ clientId: 'managed' }] }
+  ]);
+  assert.throws(() => createFabricCredential({ FABRIC_SQL_AUTH_MODE: 'certificate' }, mock.types), /requires its tenant/);
+  assert.throws(() => createFabricCredential({ FABRIC_SQL_AUTH_MODE: 'managed-identity', FABRIC_SQL_CERTIFICATE_PATH: '/other.pem' }, mock.types), /must not use a certificate/);
+  assert.throws(() => createFabricCredential({ FABRIC_SQL_AUTH_MODE: 'azure-cli' }, mock.types), /must be/);
 });

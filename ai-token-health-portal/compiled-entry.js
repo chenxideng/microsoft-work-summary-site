@@ -11,6 +11,7 @@ Usage: control-tower [command]
   --fabric-postprovision     Initialize the included SQL schema and analysis notebook
   --fabric-run-analysis      Explicitly run the named analysis notebook
   --fabric-analysis-status   Read the named analysis job status
+  --fabric-runtime-check     Test the VM workload identity and exact SQL permissions
   --help                     Print this help
 No command starts the normal web server unless invoked without arguments.
 Fabric commands require schemaVersion 1 JSON (at most 64 KiB) on stdin:
@@ -21,7 +22,9 @@ No capacity purchase, workspace reassignment, tenant setting/RBAC grants,
 automatic scheduling, runtime credential installation, or business-data seeds.
 Runtime SQL SP SID uses application/client ID; Fabric item Read uses the
 enterprise-SP object ID and the approved tenant service-principal group.
-See deployment/RUNTIME-SQL.md; runtime credentials are separate from admin tokens.
+See deployment/fabric/RUNTIME-SQL.md; runtime credentials are separate from admin tokens.
+Runtime check accepts only its separate versioned non-secret target JSON on stdin.
+It uses the VM's protected certificate or managed identity, never supplied tokens.
 `;
 
 export async function main(argv = process.argv.slice(2), {
@@ -51,6 +54,12 @@ export async function main(argv = process.argv.slice(2), {
       input = await readStdinJson(stdin);
       const { bootstrapEnvironment } = await import('./company-bootstrap.js');
       stdout.write(await bootstrapEnvironment(input));
+    } else if (command === '--fabric-runtime-check') {
+      input = await readStdinJson(stdin);
+      delete process.env.DEBUG;
+      delete process.env.AZURE_LOG_LEVEL;
+      const { checkFabricRuntime } = await import('./fabric-runtime.js');
+      stdout.write(`${JSON.stringify(await checkFabricRuntime(input))}\n`);
     } else if (FABRIC_COMMANDS.has(command)) {
       input = await readStdinJson(stdin);
       // These standalone admin commands never consume developer credential logs/caches.

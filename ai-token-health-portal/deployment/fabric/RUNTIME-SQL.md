@@ -110,8 +110,8 @@ database, replace the three placeholders at the start of
 `runtime-grants.sql`, inspect it, and run it. Do not run that SQL against
 `master`, a different database, or with the enterprise object ID as the SID.
 
-Use the resulting combined PEM path below. Restart only the platform service
-after completing certificate registration and both permission layers. Renew
+Use the combined PEM path with the check-only/explicit activation command in
+the main deployment guide. Renew
 and append the next public certificate before expiry; retain previous valid
 credentials until the replacement has been verified.
 
@@ -145,11 +145,22 @@ Monitoring uses separate `ALERT_MONITOR_CLIENT_ID` and
 `ALERT_MONITOR_CERTIFICATE_PATH`, with `ALERT_TENANT_ID`; SQL auth-tenant
 override does not change monitor authentication.
 
-`FABRIC_SQL_SERVER`/`FABRIC_SQL_DATABASE` configure the separate usage reader,
-which uses `DefaultAzureCredential`. Supply its explicit runtime managed
-identity or standard SDK certificate configuration (`AZURE_TENANT_ID`,
-`AZURE_CLIENT_ID`, `AZURE_CLIENT_CERTIFICATE_PATH`). Do not expose a deployment
-user's protected Azure CLI directory/cache to the service.
+`Connect-FabricRuntime.ps1 -Apply` sets
+`FABRIC_RUNTIME_VERIFY_ON_START=true`. On every service start, the VM performs
+an actual SQL connection and required table-permission check under the
+service identity. A failure is logged with a safe error code and reported as
+unavailable, not `connected`.
+
+The separate usage reader now supports explicit
+`FABRIC_SQL_AUTH_MODE=certificate|managed-identity`,
+`FABRIC_SQL_AUTH_TENANT_ID`, `FABRIC_SQL_CLIENT_ID` and
+`FABRIC_SQL_CERTIFICATE_PATH`, alongside `FABRIC_SQL_SERVER` and
+`FABRIC_SQL_DATABASE`. `-EnableUsage` sets these only after the actual view
+contract passes. These explicit modes never fall back to a developer account
+or unrelated `AZURE_*` configuration. Legacy installations without
+`FABRIC_SQL_AUTH_MODE` retain their existing SDK credential behavior; that
+legacy path is not selected by the new runtime installer.
+Do not expose a deployment user's protected CLI directory/cache to the service.
 
 Protect the PEM directory and grant only the service the necessary read access.
 Validate runtime SQL separately with actual scoped operations; a connected
@@ -160,8 +171,8 @@ proof that the runtime Fabric identity works.
 
 After setting the exact service environment in the main deployment guide,
 require a real Fabric SQL connection under the **installed service identity**.
-The website's `/ai-finops/healthz` field `alerts.database` must become
-`connected`; `controlPlane.database` describes the separate local SQLite
+The website's `/ai-finops/healthz` fields `fabricRuntime.status` and
+`alerts.database` must become `connected`; `controlPlane.database` describes the separate local SQLite
 store and is not acceptable evidence.
 
 Sign in through the actual Azure Live browser flow with the authorized
@@ -171,6 +182,13 @@ Confirm another portal role/owner cannot read or edit that private policy.
 Keep the alert audit trail. Do not use a production workload for writes merely
 to pass QA, send real notifications without approval, or call a missing
 storage configuration a passed database test.
+
+The installation preflight is read-only and verifies authentication,
+encryption, target database and exact permissions; it does not claim alert
+CRUD, business ingestion or continuous monitoring has passed.
+An unavailable identity fails before configuration activation. An unavailable
+usage view fails only when you explicitly request `-EnableUsage`; it is never
+replaced with Demo or an empty fabricated view.
 
 Background Azure Monitor evaluation has its own identity and Azure RBAC
 requirements. A SQL connection does not authorize monitoring another tenant.

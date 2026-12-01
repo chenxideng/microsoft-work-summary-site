@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VM workload Fabric runtime verification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "authenticationTenantId", "applicationTenantId",
+    "sqlServer", "sqlDatabase", "authentication", "clientId", "certificatePath", "enableUsage"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "authenticationTenantId": { "type": "string", "format": "uuid" },
+    "applicationTenantId": { "type": "string", "format": "uuid" },
+    "sqlServer": { "type": "string", "maxLength": 258 },
+    "sqlDatabase": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_. -]{0,127}$" },
+    "authentication": { "enum": ["certificate", "managed-identity"] },
+    "clientId": { "type": ["string", "null"], "format": "uuid" },
+    "certificatePath": { "type": ["string", "null"], "maxLength": 1024 },
+    "enableUsage": { "type": "boolean" }
+  },
+  "allOf": [{
+    "if": { "properties": { "authentication": { "const": "certificate" } } },
+    "then": {
+      "properties": {
+        "clientId": { "type": "string", "format": "uuid" },
+        "certificatePath": { "type": "string", "pattern": "^/" }
+      }
+    },
+    "else": { "properties": { "certificatePath": { "const": null } } }
+  }]
+}

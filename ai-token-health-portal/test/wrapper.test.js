@@ -106,6 +106,39 @@ test('installer verification has bounded connect/request/retry budgets and prese
   assert.match(source, /"https:\/\/\$\{domain\}\/ai-finops\/healthz"/);
 });
 
+test('runtime helper cleanup preserves a failing exit and captured temporary path after main locals unwind', async () => {
+  const source = await readFile(new URL('../deployment/fabric/Connect-FabricRuntime.sh', import.meta.url), 'utf8');
+  const start = source.indexOf('  work="$(mktemp -d /tmp/aict-runtime.XXXXXXXX)"');
+  const end = source.indexOf('  head -c 65537', start);
+  assert.ok(start >= 0 && end > start);
+  const script = `set -Eeuo pipefail
+main() {
+  local work cleanup_trap
+${source.slice(start, end)}
+  printf '__TEMP__=%s\\n' "$work"
+  printf '{}' > "$work/context.json"
+  return 37
+}
+main
+`;
+  const result = spawnSync(bash, ['-c', script], { encoding: 'utf8', timeout: 10000 });
+  const directory = result.stdout.match(/__TEMP__=(\/tmp\/aict-runtime\.[A-Za-z0-9]{8})\r?\n/)?.[1];
+  try {
+    assert.equal(result.status, 37, result.stderr);
+    assert.doesNotMatch(result.stderr, /unbound variable/);
+    assert.ok(directory);
+    const check = spawnSync(bash, ['-c', 'test ! -e "$1"', 'runtime-cleanup-check', directory], { encoding: 'utf8' });
+    assert.equal(check.status, 0, 'Runtime helper retained its private context after failure.');
+  } finally {
+    if (directory) {
+      const cleanup = spawnSync(bash, ['-c',
+        'if [[ -d "$1" && ! -L "$1" ]]; then rm -f -- "$1/context.json" "$1/result.json" "$1/health.json"; rmdir -- "$1"; fi',
+        'runtime-fixture-cleanup', directory], { encoding: 'utf8' });
+      assert.equal(cleanup.status, 0, cleanup.stderr);
+    }
+  }
+});
+
 async function unsafePayload(f, kind) {
   const python = process.platform === 'win32' ? 'python' : 'python3';
   const script = `

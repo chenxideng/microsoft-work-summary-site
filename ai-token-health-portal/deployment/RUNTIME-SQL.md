@@ -1,10 +1,17 @@
 ---
 title: Runtime Fabric SQL Identity
 description: Configure a least-privilege runtime identity separately from deployment administrator tokens
-ms.date: 2026-11-30
+ms.date: 2026-12-01
 ---
 
 ## Deployment and runtime identities
+
+For v1.5.4 and newer, use the maintained
+[runtime identity procedure](./fabric/RUNTIME-SQL.md) and
+[check-only/explicit activation command](./fabric/README.md#configure-the-runtime-identity).
+The installed helper tests the actual systemd service user, backs up only the
+protected runtime configuration, and verifies SQL after restart.
+This compatibility reference does not replace those setup commands.
 
 The compiled `--fabric-postprovision` command uses short-lived **deployment
 admin** tokens supplied only through stdin. `database: "connected"` proves that
@@ -81,11 +88,13 @@ Monitoring uses separate `ALERT_MONITOR_CLIENT_ID` and
 `ALERT_MONITOR_CERTIFICATE_PATH`, with `ALERT_TENANT_ID`; SQL auth-tenant
 override does not change monitor authentication.
 
-`FABRIC_SQL_SERVER`/`FABRIC_SQL_DATABASE` configure the separate usage reader,
-which uses `DefaultAzureCredential`. Supply its explicit runtime managed
-identity or standard SDK certificate configuration (`AZURE_TENANT_ID`,
-`AZURE_CLIENT_ID`, `AZURE_CLIENT_CERTIFICATE_PATH`). Do not expose a deployment
-user's protected Azure CLI directory/cache to the service.
+`FABRIC_SQL_SERVER`/`FABRIC_SQL_DATABASE` configure the separate usage reader.
+New runtime activation selects explicit
+`FABRIC_SQL_AUTH_MODE=certificate|managed-identity` with the corresponding
+`FABRIC_SQL_AUTH_TENANT_ID`, `FABRIC_SQL_CLIENT_ID` and
+`FABRIC_SQL_CERTIFICATE_PATH`; these modes do not fall back to a developer
+credential. Legacy installations without the explicit mode retain their
+existing SDK behavior. Never expose a deployment user's CLI cache to the service.
 
 Protect the PEM directory and grant only the service the necessary read access.
 Validate runtime SQL separately with actual scoped operations; a connected

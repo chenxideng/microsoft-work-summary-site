@@ -16,6 +16,7 @@ import { createAccessGeolocation } from './access-geolocation.js';
 import { createAccessLogging } from './access-logging.js';
 import { createAzureReader, trendPeriod, validateResource, validateSubscription } from './azure-data.js';
 import { createAlertStore } from './alert-store.js';
+import { verifyRuntimePermissions } from './fabric-runtime.js';
 import { alertError, alertWindow, evaluateAlert, newAlert, startAlertWorker, validateAlert } from './alerts.js';
 import { createAlertMonitor } from './alert-monitor.js';
 import { createDemoContent, demoProvenance, demoAlertInventory, previewDemoAlert, readDemoSnapshot } from './demo-content.js';
@@ -92,6 +93,37 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
     }, logger, clock: now }) : () => {};
   const jwks = authConfigured(env) ? createRemoteJWKSet(new URL(`https://login.microsoftonline.com/${env.ENTRA_TENANT_ID}/discovery/v2.0/keys`)) : null;
   let privateStatus = fabricConfigured(env) ? 'not_checked' : 'not_configured';
+  for (const key of ['FABRIC_RUNTIME_VERIFY_ON_START', 'FABRIC_RUNTIME_USAGE_ENABLED']) {
+    if (env[key] && !['true', 'false'].includes(env[key])) throw new Error(`${key} must be true or false.`);
+  }
+  const runtimeVerification = { enabled: env.FABRIC_RUNTIME_VERIFY_ON_START === 'true',
+    status: 'not_requested', checkedAt: null, errorCode: null };
+  const runtimeUsage = env.FABRIC_RUNTIME_USAGE_ENABLED === 'true';
+  if (runtimeUsage && (!fabricConfigured(env) || !env.FABRIC_SQL_AUTH_MODE
+    || env.FABRIC_SQL_SERVER !== env.ALERT_SQL_SERVER || env.FABRIC_SQL_DATABASE !== env.ALERT_SQL_DATABASE
+    || env.FABRIC_SQL_AUTH_TENANT_ID !== (env.ALERT_SQL_AUTH_TENANT_ID || env.ALERT_TENANT_ID)
+    || (env.FABRIC_SQL_CLIENT_ID || '') !== (env.ALERT_SQL_CLIENT_ID || '')
+    || (env.FABRIC_SQL_CERTIFICATE_PATH || '') !== (env.ALERT_SQL_CERTIFICATE_PATH || ''))) {
+    throw new Error('Verified Fabric usage and alert storage must use the same explicitly configured runtime target and identity.');
+  }
+  app.locals.fabricRuntimeReady = Promise.resolve();
+  if (startMonitoring && runtimeVerification.enabled) {
+    runtimeVerification.status = 'checking';
+    app.locals.fabricRuntimeReady = alerts.connect(pool => verifyRuntimePermissions(pool, {
+      database: env.ALERT_SQL_DATABASE, enableUsage: runtimeUsage
+    })).then(() => {
+      runtimeVerification.status = 'connected';
+      runtimeVerification.checkedAt = now().toISOString();
+      if (runtimeUsage) privateStatus = 'connected';
+    }).catch(error => {
+      runtimeVerification.status = 'unavailable';
+      runtimeVerification.checkedAt = now().toISOString();
+      runtimeVerification.errorCode = error.code === 'RUNTIME_SQL_PERMISSIONS_MISSING'
+        || error.code === 'RUNTIME_USAGE_VIEW_UNAVAILABLE' ? error.code : 'RUNTIME_SQL_CONNECTION_FAILED';
+      if (runtimeUsage) privateStatus = 'unavailable';
+      logger.error('Fabric runtime startup verification failed', { code: runtimeVerification.errorCode });
+    });
+  }
   const rateBuckets = new Map();
   app.use((req, res, next) => {
     res.set({
@@ -109,6 +141,8 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
   app.use(express.json({ limit: '8kb' }));
   router.get('/healthz', (req, res) => res.json({ status: 'ok', mode: 'demo_available', database: privateStatus, fabricConfigured: fabricConfigured(env), authenticationConfigured: authConfigured(env), azureLoginConfigured: azureAuth.configured,
     alerts: { configured: alerts.configured, database: alerts.status || 'not_checked', backgroundEnabled: Boolean(monitorEnabled && startMonitoring) },
+    fabricRuntime: { ...runtimeVerification,
+      status: runtimeVerification.enabled && alerts.status === 'unavailable' ? 'unavailable' : runtimeVerification.status },
     demoContent: demoStorage, portalLoginEnabled: portalAuth.enabled,
     controlPlane: { configured: Boolean(control), database: control ? control.health() : 'not_configured', edition: control?.edition || null },
     ...(visits ? { accessLogging: visits.status() } : {}), version }));

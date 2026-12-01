@@ -12,16 +12,19 @@ export function createAlertStore(env = process.env, { credential = createAlertCr
   let status = configured ? 'not_checked' : 'not_configured';
   const connect = async fn => {
     if (!configured) throw alertError('Fabric writable SQL database is not configured.', 503);
-    const token = await credential.getToken('https://database.windows.net/.default');
-    const pool = new sql.ConnectionPool({
-      server: env.ALERT_SQL_SERVER, database: env.ALERT_SQL_DATABASE, port: 1433,
-      authentication: { type: 'azure-active-directory-access-token', options: { token: token.token } },
-      options: { encrypt: true, trustServerCertificate: false }, connectionTimeout: 15000,
-      requestTimeout: 20000, pool: { max: 2 }
-    });
-    try { await pool.connect(); const value = await fn(pool); status = 'connected'; return value; }
+    let pool;
+    try {
+      const token = await credential.getToken('https://database.windows.net/.default', { abortSignal: AbortSignal.timeout(20000) });
+      pool = new sql.ConnectionPool({
+        server: env.ALERT_SQL_SERVER, database: env.ALERT_SQL_DATABASE, port: 1433,
+        authentication: { type: 'azure-active-directory-access-token', options: { token: token.token } },
+        options: { encrypt: true, trustServerCertificate: false }, connectionTimeout: 15000,
+        requestTimeout: 20000, pool: { max: 2 }
+      });
+      await pool.connect(); const value = await fn(pool); status = 'connected'; return value;
+    }
     catch (error) { status = 'unavailable'; throw error; }
-    finally { await pool.close(); }
+    finally { if (pool) await pool.close(); }
   };
   const scope = (request, identity) => {
     if (identity.tenantId.toLowerCase() !== env.ALERT_TENANT_ID?.toLowerCase()) throw alertError('This Fabric store is not enabled for your tenant.', 403);

@@ -111,6 +111,15 @@ pricing before changing workloads. No automatic routing or business writes occur
 
 ## Connect Azure Live data
 
+The v1.5.4 installer also supplies a separate guarded **VM-to-Fabric runtime**
+connection workflow. Follow
+[Connect the approved runtime identity](./deployment/fabric/README.md#configure-the-runtime-identity)
+to check the actual systemd workload identity before explicit activation,
+retain a protected rollback backup, and verify SQL on service startup.
+Microsoft browser sign-in, Fabric platform provisioning and VM runtime
+authentication are separate gates; a working Demo or local SQLite health
+field does not establish a Fabric connection.
+
 The Demo remains at `/ai-finops/`. The independent Live experience is at
 `/ai-finops/live/`; the Demo connection button opens that page.
 It supports company and personal Azure subscriptions through their Entra

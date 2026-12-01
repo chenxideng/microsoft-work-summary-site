@@ -1,13 +1,23 @@
 import sql from 'mssql';
-import { DefaultAzureCredential } from '@azure/identity';
+import { createFabricCredential } from './alert-identity.js';
 import { validateRows } from './analytics.js';
 
 export function fabricConfigured(env) {
   return Boolean(env.FABRIC_SQL_SERVER && env.FABRIC_SQL_DATABASE);
 }
 
+export const FABRIC_USAGE_COLUMNS = [
+  'usage_date', 'application_id', 'application_name', 'subscription_name',
+  'department', 'model_name', 'customer_name', 'environment', 'app_owner', 'input_tokens',
+  'output_tokens', 'cached_input_tokens', 'requests', 'errors', 'throttles',
+  'mean_daily_p95_ms', 'usage_cost_usd', 'baseline_tokens_per_request',
+  'target_cost_per_request_usd', 'monthly_budget_hkd', 'smaller_model_eligible',
+  'has_business_outcome', 'input_rate_usd_per_million', 'cached_rate_usd_per_million',
+  'ingested_at'
+];
+
 export function createFabricReader(env = process.env) {
-  const credential = new DefaultAzureCredential();
+  const credential = createFabricCredential(env);
   return async identity => {
     if (!fabricConfigured(env)) {
       const error = new Error('Fabric SQL connection is not configured.');
@@ -28,13 +38,7 @@ export function createFabricReader(env = process.env) {
         .input('owner', sql.NVarChar(64), identity.oid)
         .input('admin', sql.Bit, identity.admin ? 1 : 0);
       const result = await request.query(`
-        SELECT TOP (50001) usage_date, application_id, application_name, subscription_name,
-          department, model_name, customer_name, environment, app_owner, input_tokens,
-          output_tokens, cached_input_tokens, requests, errors, throttles,
-          mean_daily_p95_ms, usage_cost_usd, baseline_tokens_per_request,
-          target_cost_per_request_usd, monthly_budget_hkd, smaller_model_eligible,
-          has_business_outcome, input_rate_usd_per_million, cached_rate_usd_per_million,
-          ingested_at
+        SELECT TOP (50001) ${FABRIC_USAGE_COLUMNS.join(', ')}
         FROM dbo.ai_usage_daily
         WHERE tenant_id = @tenant AND (@admin = 1 OR app_owner_object_id = @owner)
           AND usage_date >= DATEADD(day, -89, CONVERT(date, SYSUTCDATETIME()))

@@ -24,7 +24,7 @@ test('actual standalone executable is Linux-x64 ELF and reports aligned Node22/a
   assert.equal(bytes.readUInt16LE(18), 62);
   const result = spawnSync(executable, ['--version'], { cwd: packageRoot, encoding: 'utf8', timeout: 30000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /v1\.5\.3 \(Node v22\.23\.4\)/);
+  assert.ok(result.stdout.includes(`v${APP_VERSION} (Node v22.23.4)`));
   const files = await readdir(packageRoot);
   for (const forbidden of ['node_modules', 'src', 'backend.cjs', 'package.json']) assert.ok(!files.includes(forbidden));
 });
@@ -32,6 +32,17 @@ test('actual standalone executable is Linux-x64 ELF and reports aligned Node22/a
 test('actual SEA provisioning CLI rejects invalid stdin with safe JSON/nonzero and no legacy CLI or web-server startup', { skip }, () => {
   const result = spawnSync(executable, ['--fabric-postprovision'], {
     cwd: packageRoot, input: '{}', encoding: 'utf8', timeout: 30000
+  });
+
+  test('actual SEA runtime check rejects deployment tokens without changing VM configuration or starting a server', { skip }, () => {
+    const result = spawnSync(executable, ['--fabric-runtime-check'], {
+      cwd: packageRoot, input: '{"sqlAccessToken":"synthetic-never-accepted"}',
+      encoding: 'utf8', timeout: 30000
+    });
+    assert.notEqual(result.status, 0);
+    assert.equal(result.stdout, '');
+    assert.equal(JSON.parse(result.stderr.trim()).error.code, 'INVALID_RUNTIME_CONTEXT');
+    assert.doesNotMatch(result.stderr, /synthetic-never-accepted|listening/);
   });
   assert.notEqual(result.status, 0, result.stdout + result.stderr);
   assert.equal(result.stdout, '');

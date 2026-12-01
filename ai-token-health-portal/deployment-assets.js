@@ -6,7 +6,8 @@ import { controlError } from './control-store.js';
 export const COMPANY_DEPLOYMENT_ASSETS = [
   'backend.tf', 'main.tf', 'outputs.tf', 'variables.tf', 'versions.tf',
   '.terraform.lock.hcl', '.gitignore', 'Deploy-Fabric.ps1', 'README.md',
-  'RUNTIME-SQL.md', 'runtime-grants.sql'
+  'RUNTIME-SQL.md', 'runtime-grants.sql', 'Connect-FabricRuntime.ps1',
+  'Connect-FabricRuntime.sh', 'fabric-runtime.schema.json'
 ].map(name => ({
   source: `deployment/fabric/${name}`, name: `fabric-deployment/${name}`
 })).concat([{

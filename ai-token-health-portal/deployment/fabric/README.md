@@ -232,35 +232,64 @@ for example in a root-owned directory readable only by `aict-service`.
 Do not upload the private key to Entra; upload only its public certificate.
 Use an approved application in the **Fabric authentication tenant**.
 
-Edit the existing protected service environment without replacing unrelated
-settings:
+For v1.5.4 or newer, prefer the guarded runtime connection command rather than
+manually replacing the service environment. It first runs the installed
+runtime check as the **actual systemd service user**, obtains a fresh workload
+SQL token, and verifies all 13 required table permissions. No administrator
+token or CLI cache is used. It also checks the combined PEM's permissions,
+matching key and validity.
 
-```bash
-sudoedit /etc/ai-consumption-control-tower.env
+On the deployment workstation, after completing the certificate registration
+and scoped grants above, set these explicit parameters:
+
+```powershell
+$Runtime = @{
+    DeploymentFile = '.\.state\deployment.json'
+    AuthenticationTenantId = '<fabric-authentication-tenant-id>'
+    ApplicationTenantId = '<application-data-scope-tenant-id>'
+    Authentication = 'certificate'
+    RuntimeClientId = '<approved-workload-application-client-id>'
+    CertificatePath = '/etc/ai-consumption-control-tower-runtime/runtime.pem'
+    SshHost = '<full-vm-dns-name>'
+    SshUser = '<vm-administrator>'
+    SshKeyPath = '<protected-ssh-private-key-path>'
+    SshKnownHostsPath = '<verified-known-hosts-path>'
+}
+.\Connect-FabricRuntime.ps1 @Runtime
 ```
 
-Set these values, using the approved identity and protected PEM path:
+The first command is **check-only**: it changes neither configuration nor
+permissions and does not restart the website. Require `database: "connected"`,
+`permissionsVerified: 13` and `configurationActivated: false`.
+If it fails, keep the explicit error and resolve the identity/item/SQL
+prerequisite. It does not purchase resources, create identities or grant access.
 
-```dotenv
-ALERT_SQL_SERVER=<bare-hostname-from-deployment-output>
-ALERT_SQL_DATABASE=<database-from-deployment-output>
-ALERT_TENANT_ID=<application-data-scope-tenant-id>
-ALERT_SQL_AUTH_TENANT_ID=<fabric-authentication-tenant-id>
-ALERT_SQL_CLIENT_ID=<approved-runtime-application-client-id>
-ALERT_SQL_CERTIFICATE_PATH=<service-readable-combined-pem-path>
+Only after check-only succeeds, explicitly activate:
+
+```powershell
+.\Connect-FabricRuntime.ps1 @Runtime -Apply
 ```
 
-The installed systemd service already sets `NODE_ENV=production`. Without
-certificate configuration, production selects managed identity; that is not
-a cross-tenant credential fallback. The current certificate flow has no
-certificate-password option.
+Activation repeats the real service-user check, preserves unrelated
+environment values, retains a root-only environment backup, and restarts only
+the platform service. It requires the startup SQL probe to become connected.
+A failed startup restores the preceding environment and restarts the previous
+configuration; an externally changed file/release stops automatic rollback.
+The output includes the retained rollback path.
 
-Restart only this service after validating the environment and permissions:
+For a supported same-tenant VM managed identity, set
+`Authentication = 'managed-identity'`, omit `CertificatePath`, and use the
+user-assigned identity's client ID or omit `RuntimeClientId` for a
+system-assigned identity. A personal-tenant VM identity cannot authenticate as
+a Microsoft-tenant Fabric workspace identity. There is no credential fallback.
 
-```bash
-sudo systemctl restart ai-consumption-control-tower.service
-sudo systemctl is-active ai-consumption-control-tower.service
-```
+The default connects **alert storage only**. Do not pass `-EnableUsage` until
+real ingestion provides the full `dbo.ai_usage_daily` view and its SELECT
+permissions. With that explicit option, the preflight executes only a
+zero-row column/owner/tenant-contract check, then configures the same verified
+workload identity for the usage reader. It never creates an empty substitute
+view, invents usage or enables background monitoring. A live SQL connection
+does not imply real usage data or application API authorization.
 
 Use the non-secret SQL server and database in `.state/deployment.json`.
 The server is normalized to a bare hostname; TCP port 1433 is separate.
@@ -271,6 +300,17 @@ Initialize or grant runtime permissions using an authorized database identity.
 Do not grant tenant-wide administrator roles to make a deployment error
 disappear. Enable background evaluation only after its runtime identity and
 authorized Azure scopes have been verified.
+
+For SSH-independent diagnosis on the VM, the same non-secret context contract
+is documented in `fabric-runtime.schema.json`. The executable command
+`--fabric-runtime-check` accepts it on stdin only. For installation activation,
+use `Connect-FabricRuntime.ps1` or the installed
+`Connect-FabricRuntime.sh --apply`; do not store tokens in that JSON.
+
+成功後，`/ai-finops/healthz` 的 `fabricRuntime.status` 與
+`alerts.database` 都必須是 `connected`。`controlPlane.database` 是本機
+SQLite，不能當成 Fabric 證明。若沒有真實用量 view，預設
+`fabricConfigured` 仍為 false 是正確行為，不代表告警 SQL 未連接。
 
 ## Verify
 

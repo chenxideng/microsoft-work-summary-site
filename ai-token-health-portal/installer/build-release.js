@@ -125,7 +125,8 @@ export async function buildRelease({ frontend, preparedBackend = false } = {}) {
     if (/(?:^|\/)(?:\.state|\.terraform|\.azure|private)(?:\/|$)/.test(name)
       || /\.(?:tfstate|tfplan|key|pem|pfx|p12|zip|run)(?:\.|$)/i.test(name)
       || !(name.endsWith('.tf') || name.endsWith('.hcl') || name.endsWith('.ps1')
-        || name.endsWith('.md') || name.endsWith('.sql') || name.endsWith('.json') || name === 'fabric/.gitignore')) {
+        || name.endsWith('.md') || name.endsWith('.sql') || name.endsWith('.json')
+        || name === 'fabric/Connect-FabricRuntime.sh' || name === 'fabric/.gitignore')) {
       throw new Error('Unapproved deployment resource in candidate.');
     }
     const text = await readFile(path.join(APP_ROOT, 'deployment', name), 'utf8');

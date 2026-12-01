@@ -1,7 +1,7 @@
 ---
-title: Control Tower 1.5.3 Build and Installer Recipe
+title: Control Tower 1.5.4 Build and Installer Recipe
 description: Recovered source provenance, pinned Linux compiler, preserved frontend assets and installer validation boundaries
-ms.date: 2026-11-30
+ms.date: 2026-12-01
 ---
 
 ## Build and release boundaries
@@ -89,7 +89,7 @@ customer ZIP/bootstrap files. Tar order/mtime/ownership/modes and gzip header
 are normalized. Repeat actual builds and compare SHA256 before claiming
 byte-for-byte reproducibility.
 
-Output: `out/v1.5.3/ai-consumption-control-tower-v1.5.3-linux-x64.run`.
+Output: `out/v1.5.4/ai-consumption-control-tower-v1.5.4-linux-x64.run`.
 `release.json`, `SHA256SUMS` and `build-result.json` record versions/hashes.
 There is no invented Git source commit: the source snapshot is content-hashed.
 
@@ -126,6 +126,15 @@ New provider company ZIPs include exactly whitelisted public
 root files. Terraform source/lock, PowerShell, README/runtime SQL/schema and
 real SQL/Python resources are directly available after extraction. No
 privileged copy from the `.run` or VM is required.
+
+The v1.5.4 runtime connection command adds only the explicitly whitelisted
+PowerShell/Bash helpers and runtime JSON schema. The CLI
+`--fabric-runtime-check` validates the actual protected workload credential
+and exact SQL permissions. Activation runs it as the systemd user, backs up
+and atomically changes only known runtime environment keys, and rolls back
+failed startup verification. The compiled customer release and the existing
+production source-release architecture use the same check; neither consumes
+administrator tokens or installs an operator CLI cache.
 
 `database: "connected"` reports the admin schema connection, not runtime
 identity readiness. Runtime SP item Read/group prerequisites and manual
