@@ -141,6 +141,10 @@ Configure `AZURE_PORTAL_CLIENT_ID`, `AZURE_PORTAL_ORIGIN` (origin only), and
 certificate/key paths using the protected systemd environment file.
 Do not add the certificate private key to any release or repository.
 Renew and upload the certificate before its configured expiry.
+For a customer VM, use its own HTTPS hostname, not this site's callback.
+The [customer deployment procedure](./deployment/fabric/README.md#azure-live-web-sign-in)
+covers the dedicated application, VM-only private key, exact environment fields
+and genuine browser sign-in. It is also included in the company ZIP.
 
 Azure access and refresh tokens live only in backend memory. The browser holds
 an opaque Secure/HttpOnly/SameSite=Lax session cookie scoped to the portal.

@@ -17,6 +17,10 @@ that another account can create workspaces. An HTTP
 `FeatureNotAvailable` or permission error is a deployment blocker, not a reason
 to skip validation or switch to paid capacity.
 
+Azure Live has a separate delegated sign-in configuration. Complete
+[Azure Live web sign-in](#azure-live-web-sign-in) when you need real Azure
+inventory and telemetry. Fabric deployment alone does not configure it.
+
 ## Prerequisites
 
 * A licensed Fabric account with permission to create a workspace and its items
@@ -182,6 +186,207 @@ usage or suppress a missing replica to make verification appear successful.
 A Demo health response, a successful resource creation or a fixture-token test
 does not establish real Azure web sign-in, runtime database connectivity,
 ingestion or notebook execution. Keep those verification results separate.
+
+## Azure Live web sign-in
+
+The VM installer configures website HTTPS and the local portal account.
+Microsoft Entra sign-in requires a separate application and identity certificate.
+This procedure does not enable unattended Fabric SQL, grant Azure RBAC, or
+grant organization-wide consent. Use only a directory where you are authorized
+to register this web application. A Fabric Trial does not confer that authority.
+
+### Prepare the identity certificate on the VM
+
+Keep the private key on the VM, outside the installed release and company ZIP.
+The installed service runs as `aict-service`. In the VM's Bash terminal:
+If you save the commands as a script on Windows, use UTF-8 with Linux LF line
+endings before transferring it. Do not execute this Bash block in PowerShell.
+
+```bash
+set -eu
+test "$(systemctl show ai-consumption-control-tower.service --property=User --value)" = aict-service
+sudo install -d -o aict-service -g aict-service -m 700 /etc/ai-consumption-control-tower-entra
+sudo test ! -e /etc/ai-consumption-control-tower-entra/key.pem
+sudo -u aict-service bash -c '
+set -eu
+umask 077
+openssl genrsa -out /etc/ai-consumption-control-tower-entra/key.pem 2048
+openssl req -new -x509 -sha256 -days 90 \
+  -key /etc/ai-consumption-control-tower-entra/key.pem \
+  -out /etc/ai-consumption-control-tower-entra/cert.pem \
+  -subj /CN=AI-Consumption-Control-Tower
+'
+sudo -u aict-service test -r /etc/ai-consumption-control-tower-entra/key.pem
+```
+
+An existing key stops this block instead of being overwritten. For an update,
+retain the original key or follow your approved certificate-rotation process.
+The generated RSA key is unencrypted PKCS8 on the supported Ubuntu/OpenSSL
+versions. File and directory permissions protect it.
+
+Using your verified SSH connection, copy only the output of
+`sudo cat /etc/ai-consumption-control-tower-entra/cert.pem` to a local
+`entra-public.pem`. Do not copy `key.pem`, use the Caddy website certificate,
+or put either certificate into a public release.
+
+### Register the dedicated web application
+
+Use PowerShell 7.2 or newer and an existing authorized Azure CLI login.
+Complete any required MFA through `az login --tenant <directory-id>`.
+Set the explicit inputs below and the local public-certificate path.
+`Origin` must contain the customer's HTTPS hostname, without `/ai-finops`
+or a trailing path.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$CliAccountId = '<explicit-azure-cli-account-id>'
+$TenantId = '<authorized-application-directory-id>'
+$Origin = 'https://<full-vm-dns-name>'
+$ApplicationName = 'AI Consumption Control Tower'
+$PublicCertificatePath = '.\entra-public.pem'
+$IdentityReceiptPath = '.\azure-live-identity.json'
+$OriginUri = [Uri]$Origin
+if ($OriginUri.Scheme -ne 'https' -or $OriginUri.AbsolutePath -ne '/' `
+    -or $OriginUri.Query -or $OriginUri.Fragment -or $OriginUri.UserInfo) {
+    throw 'Origin must be the HTTPS hostname only, without credentials, path, query or fragment.'
+}
+$Origin = $OriginUri.GetLeftPart([UriPartial]::Authority)
+if (Test-Path -LiteralPath $IdentityReceiptPath) {
+    throw 'An identity receipt already exists. Reuse that application instead of creating a duplicate.'
+}
+$PublicPem = Get-Content -LiteralPath $PublicCertificatePath -Raw
+if ($PublicPem -match '(?m)^-{5}BEGIN [A-Z ]*PRIVATE KEY-{5}\r?$') {
+    throw 'Never copy or provide a private key to the deployment workstation.'
+}
+$Certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($PublicPem)
+if ($Certificate.NotBefore.ToUniversalTime() -gt [DateTime]::UtcNow `
+    -or $Certificate.NotAfter.ToUniversalTime() -le [DateTime]::UtcNow) {
+    $Certificate.Dispose()
+    throw 'The public certificate is not currently valid.'
+}
+$TokenJson = az account get-access-token --subscription $CliAccountId `
+    --resource 'https://graph.microsoft.com/' -o json --only-show-errors
+if ($LASTEXITCODE -ne 0) { throw 'Sign in to the authorized application directory first.' }
+$Token = $TokenJson | ConvertFrom-Json
+if ($Token.tenant -ne $TenantId) { throw 'Azure CLI selected a different directory.' }
+$Headers = @{ Authorization = 'Bearer ' + $Token.accessToken }
+try {
+    $Me = Invoke-RestMethod -Uri 'https://graph.microsoft.com/v1.0/me?$select=id' `
+        -Headers $Headers -TimeoutSec 30
+    $Body = @{
+        displayName = $ApplicationName
+        signInAudience = 'AzureADMultipleOrgs'
+        web = @{
+            redirectUris = @($Origin + '/ai-finops/api/azure/callback')
+            implicitGrantSettings = @{
+                enableIdTokenIssuance = $false
+                enableAccessTokenIssuance = $false
+            }
+        }
+        requiredResourceAccess = @(@{
+            resourceAppId = '797f4846-ba00-4fd7-ba43-dac1f8f63013'
+            resourceAccess = @(@{
+                id = '41094075-9dad-400e-a0bd-54e686782033'
+                type = 'Scope'
+            })
+        })
+        'owners@odata.bind' = @('https://graph.microsoft.com/v1.0/users/' + $Me.id)
+    }
+    $App = Invoke-RestMethod -Method Post `
+        -Uri 'https://graph.microsoft.com/v1.0/applications' -Headers $Headers `
+        -ContentType 'application/json' -Body ($Body | ConvertTo-Json -Depth 10) -TimeoutSec 60
+    $Receipt = @{
+        tenantId = $TenantId
+        applicationObjectId = $App.id
+        clientId = $App.appId
+        origin = $Origin
+        callback = $Origin + '/ai-finops/api/azure/callback'
+    }
+    $Receipt | ConvertTo-Json | Set-Content -LiteralPath $IdentityReceiptPath -Encoding utf8
+    $Key = @{ keyCredentials = @(@{
+        type = 'AsymmetricX509Cert'
+        usage = 'Verify'
+        displayName = 'Control Tower web sign-in'
+        key = [Convert]::ToBase64String($Certificate.RawData)
+        startDateTime = $Certificate.NotBefore.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        endDateTime = $Certificate.NotAfter.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    }) }
+    Invoke-RestMethod -Method Patch `
+        -Uri ('https://graph.microsoft.com/v1.0/applications/' + $App.id) `
+        -Headers $Headers -ContentType 'application/json' `
+        -Body ($Key | ConvertTo-Json -Depth 6) -TimeoutSec 60 | Out-Null
+    Invoke-RestMethod -Method Post -Uri 'https://graph.microsoft.com/v1.0/servicePrincipals' `
+        -Headers $Headers -ContentType 'application/json' `
+        -Body (@{ appId = $App.appId } | ConvertTo-Json) -TimeoutSec 60 | Out-Null
+    $Verified = Invoke-RestMethod `
+        -Uri ('https://graph.microsoft.com/v1.0/applications/' + $App.id + '?$select=appId,keyCredentials') `
+        -Headers $Headers -TimeoutSec 30
+    if ($Verified.appId -ne $App.appId -or @($Verified.keyCredentials).Count -ne 1 `
+        -or $Verified.keyCredentials[0].key -cne [Convert]::ToBase64String($Certificate.RawData)) {
+        throw 'The application public certificate was not verified. Keep the receipt and investigate.'
+    }
+    $Receipt | ConvertTo-Json
+} finally {
+    $Headers = $null
+    $Token = $null
+    $TokenJson = $null
+    $Certificate.Dispose()
+}
+```
+
+Only Azure Resource Manager's delegated `user_impersonation` scope is declared.
+The receipt contains public application identifiers, not a client secret.
+Keep it to identify any partially created application if a later command fails.
+Do not rerun creation blindly after an error.
+
+If registration is blocked by tenant policy, stop and ask the service owner
+to supply an approved application with the same callback, delegated permission
+and public certificate. For `ServiceTreeValueMissing`, obtain the legitimate
+`ServiceManagementReference`; do not invent one, copy an unrelated service's
+association or disable governance. An application registered elsewhere is not
+a substitute for an approved Fabric runtime identity.
+
+### Configure and verify the installed service
+
+On the VM, use `sudoedit /etc/ai-consumption-control-tower.env`.
+Preserve all existing bootstrap, license, portal-account and storage values.
+The installer already sets `AZURE_PORTAL_ORIGIN`; verify or replace that line,
+and keep exactly one line for each field below:
+
+```dotenv
+AZURE_PORTAL_CLIENT_ID=<clientId-from-azure-live-identity.json>
+AZURE_PORTAL_ORIGIN=https://<full-vm-dns-name>
+AZURE_PORTAL_PRIVATE_KEY_PATH=/etc/ai-consumption-control-tower-entra/key.pem
+AZURE_PORTAL_CERTIFICATE_PATH=/etc/ai-consumption-control-tower-entra/cert.pem
+```
+
+For a personal Azure subscription, also set
+`AZURE_PORTAL_PERSONAL_TENANT_ID=<subscription-Entra-directory-id>`.
+Use the Entra directory where the account is already a member/guest and has
+Azure access, not Microsoft's consumer-only directory. This exposes the
+separate personal Azure sign-in button. Do not change the default authority to
+bypass a company's directory policy.
+
+```bash
+sudo systemctl restart ai-consumption-control-tower.service
+sudo systemctl is-active ai-consumption-control-tower.service
+curl --fail --show-error https://<full-vm-dns-name>/ai-finops/healthz
+```
+
+Require `azureLoginConfigured: true`. That flag confirms configuration only.
+Sign in to the local portal, finish password rotation and installation
+activation, open Azure Live, and click the appropriate Microsoft sign-in button.
+Complete the actual account sign-in, user consent and MFA. Do not select
+organization-wide consent. Administrator approval may still be required by
+your tenant; deployment does not grant it automatically.
+
+Require an authenticated `/ai-finops/api/azure/session` and reconcile actual
+subscriptions/resources with the signed-in account's authorized ARM inventory.
+Missing Monitor or billing permissions must remain explicit; Demo data is not
+proof that Azure Live works. A redirect to Microsoft, a configured health flag,
+an administrator CLI token or a fixture test is not a completed web-login test.
+Renew and upload the identity certificate before its 90-day expiry. This
+certificate is separate from Caddy's automatically renewed HTTPS certificate.
 
 ## Troubleshooting
 
