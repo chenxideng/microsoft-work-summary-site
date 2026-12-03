@@ -155,7 +155,7 @@ export async function buildRelease({ frontend, preparedBackend = false } = {}) {
       currentSHA256: await fileSHA256(path.join(APP_ROOT, 'fabric', 'consumption-analysis.py')),
       reason: 'Approved bounded all-replica readiness preflight before history writes; archive/math/ownership unchanged'
     } },
-    deploymentValidation: { compiledScriptInvocation: 'pending-parent-test', runtimeIdentity: 'pending-parent-test' },
+    deploymentValidation: { compiledScriptInvocation: 'not-established-by-build', runtimeIdentity: 'not-established-by-build' },
     files: content
   }, null, 2) + '\n');
   const checksums = [];

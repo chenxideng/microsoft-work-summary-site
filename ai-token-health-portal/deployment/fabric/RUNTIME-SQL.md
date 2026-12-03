@@ -1,7 +1,7 @@
 ---
 title: Runtime Fabric SQL Identity
 description: Configure a least-privilege runtime identity separately from deployment administrator tokens
-ms.date: 2026-12-01
+ms.date: 2026-12-03
 ---
 
 ## Deployment and runtime identities
@@ -13,6 +13,25 @@ readiness. The command does not install runtime credentials, grant permissions,
 enable tenant settings, start the web service, or seed usage/business data.
 
 ## Scoped administrator prerequisites
+
+Resolve identity authorization before configuring the VM. Keep these
+identifiers distinct:
+
+| Identifier | Use |
+| --- | --- |
+| Fabric authentication tenant ID | Directory issuing the runtime SQL credential |
+| Application/client ID | Select the approved workload app; SQL service-principal SID |
+| Enterprise service-principal object ID | Grant the exact Fabric SQL item permission |
+| Application registration object ID | Manage only the approved app's public certificate in its home directory |
+| Application/data tenant ID | Owner scope of platform records; not automatically the SQL authentication directory |
+
+A declared API permission is not effective tenant consent. If an official
+user authorization flow reports `Need admin approval`, stop that flow until
+an authorized administrator approves the intended application and user.
+Changing client IDs, borrowing first-party app credentials, using a different
+user's token, or adding credentials to a Fabric workspace-managed identity is
+not an approved remedy. The shipped v1.5.4 runtime connector does not use a
+browser user session or administrator CLI cache as its background identity.
 
 Before deployment, the approved administrator needs read access to the exact
 workspace/capacity/SQL Database/Lakehouse, permission to create the analysis
@@ -57,6 +76,12 @@ no seed rows:
 No blanket `db_owner`, `db_datareader`, `db_datawriter`, or schema-wide grants.
 The separate usage reader needs `dbo.ai_usage_daily`; this alert schema does
 not create that view or invent ingestion data.
+
+Run the check-only command in the main guide after these grants are in
+effect. Require the actual service identity to authenticate, select the exact
+database, and return all 13 required permissions. A fixture test, successful
+administrator connection, package checksum, configured environment value or
+resource-creation result does not pass this gate.
 
 ## Prepare the approved application's certificate
 
@@ -197,6 +222,7 @@ background evaluations have been approved and tested.
 
 ## Official references
 
+* [Grant delegated consent for one user using an authorized administrator](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-consent-single-user)
 * [Fabric SQL authentication, item Read, SP tenant setting and client-ID SID](https://learn.microsoft.com/en-us/fabric/database/sql/authentication)
 * [Azure Identity JavaScript ClientCertificateCredential PEM format](https://learn.microsoft.com/en-us/javascript/api/@azure/identity/clientcertificatecredential?view=azure-node-latest)
 * [Trusted Fabric SQL Database metadata API](https://learn.microsoft.com/en-us/rest/api/fabric/sqldatabase/items/get-sql-database)

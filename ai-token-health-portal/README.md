@@ -119,6 +119,12 @@ retain a protected rollback backup, and verify SQL on service startup.
 Microsoft browser sign-in, Fabric platform provisioning and VM runtime
 authentication are separate gates; a working Demo or local SQLite health
 field does not establish a Fabric connection.
+Confirm the
+[required authorization before deployment](./deployment/fabric/README.md#required-authorization-before-deployment)
+before expecting a complete connected installation. The public package does
+not include a preauthorized tenant identity or an accepted delegated Fabric
+SQL browser-session mode; native administrator-consent refusal must be
+resolved by an authorized tenant administrator, not a token fallback.
 
 The Demo remains at `/ai-finops/`. The independent Live experience is at
 `/ai-finops/live/`; the Demo connection button opens that page.

@@ -1,7 +1,7 @@
 ---
 title: Control Tower 1.5.4 Build and Installer Recipe
 description: Recovered source provenance, pinned Linux compiler, preserved frontend assets and installer validation boundaries
-ms.date: 2026-12-01
+ms.date: 2026-12-03
 ---
 
 ## Build and release boundaries
@@ -92,6 +92,11 @@ byte-for-byte reproducibility.
 Output: `out/v1.5.4/ai-consumption-control-tower-v1.5.4-linux-x64.run`.
 `release.json`, `SHA256SUMS` and `build-result.json` record versions/hashes.
 There is no invented Git source commit: the source snapshot is content-hashed.
+The build writes `not-established-by-build` for deployment/runtime acceptance.
+Building an executable does not authenticate a tenant identity or execute a
+customer deployment. A packaging validation record may add separately dated
+actual evidence, but must retain the difference between fixtures,
+administrator-run provisioning and a real approved workload connection.
 
 ## Wrapper and installer reliability
 

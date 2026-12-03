@@ -1,7 +1,7 @@
 ---
 title: Fabric Deployment for AI Consumption Control Tower
 description: Repeatable deployment on an explicitly selected existing capacity, with separate deployment and runtime identities
-ms.date: 2026-12-01
+ms.date: 2026-12-03
 ---
 
 ## Scope
@@ -21,6 +21,62 @@ Azure Live has a separate delegated sign-in configuration. Complete
 [Azure Live web sign-in](#azure-live-web-sign-in) when you need real Azure
 inventory and telemetry. Fabric deployment alone does not configure it.
 
+## Required authorization before deployment
+
+The package contains software and deployment tooling, not a preauthorized
+Fabric identity. Before provisioning a VM for a complete connected deployment,
+confirm all of these with the owners of the intended Fabric tenant and SQL item:
+
+* An approved VM workload application in the Fabric authentication tenant, with permission to register its public certificate, or a supported matching-tenant VM managed identity
+* The actual enterprise service-principal object ID and any required approved tenant service-principal group policy
+* Read permission on the exact SQL Database item, plus the 13 table permissions in [runtime-grants.sql](./runtime-grants.sql)
+* The protected VM-local certificate path when using certificate authentication, distinct from the website HTTPS certificate
+
+If these are unavailable, the base website and administrator-run Fabric
+provisioning can still be tested separately, but the complete connected
+platform is **not ready**. Do not repeatedly create VMs/workspaces, copy an
+administrator token, use an unrelated client ID, or reinterpret local SQLite
+health as a way to resolve missing tenant authorization.
+
+An application registration, a declared API permission, a screenshot of a
+workspace, or a verbal approval does not establish an effective grant.
+Microsoft's native `Need admin approval` response is a blocking authorization
+result. An actually authorized tenant administrator must complete the
+appropriate approval; normal user consent and deployment scripts cannot
+override it. A user-delegated approval can be limited to a specific user
+where policy permits. See Microsoft's
+[single-user consent procedure](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-consent-single-user).
+That procedure does not create an unattended VM credential or grant SQL
+Database item/table access.
+
+After approval, require the actual service-user connection check below.
+A successful directory metadata query or permission declaration is not SQL
+connection evidence.
+
+## What this release includes
+
+The v1.5.4 customer executable supports certificate and managed-identity
+runtime checks through `Connect-FabricRuntime.ps1` and
+`--fabric-runtime-check`. Azure Live has its separate delegated ARM sign-in.
+This release does **not** include an accepted user-delegated Fabric SQL
+browser-session mode. Do not direct a customer to a `/fabric-connect/`
+workflow that is not shipped in this package, or treat Azure Live ARM
+authorization as a Fabric SQL token.
+
+The retained release verification distinguishes:
+
+| Evidence | Actual boundary |
+| --- | --- |
+| Cold VM installation, password rotation and online activation | Verified with the real Linux v1.5.4 executable |
+| Trial workspace, SQL schema and completed Notebook deployment | Verified separately using an authorized deployment user; this is not a VM runtime credential |
+| Missing-authorization rejection and failed-startup rollback | Tested on a disposable VM; rollback's positive preflight was explicitly a fixture |
+| Positive 13-permission runtime unit tests | Fixtures; not proof of an approved production workload identity |
+| Production VM workload SQL, alert CRUD, ingestion and continuous monitoring | Not accepted without actual tenant authorization and their own real tests |
+
+Installer manifest fields describe these verification boundaries. They never
+promise that another tenant's identity, consent, data view or monitoring
+permissions are already configured.
+
 ## What counts as a successful deployment
 
 These are separate acceptance gates. Do not stop at resource creation or a
@@ -39,6 +95,12 @@ identity must be resolved before claiming that every platform function works.
 
 ## 繁體中文部署順序
 
+完整連線部署的第一個前提，是先取得 Fabric 租戶核准的 VM 工作負載身分、
+可用的憑證或同租戶管理身分，以及 SQL item Read／指定資料表權限。
+若原生 Microsoft 登入顯示 `Need admin approval`，必須由有權限的租戶
+管理員完成實際批准；修改程式、重複建立 VM、工作區截圖或聊天中的同意
+不能取代授權。此安裝包不包含已驗收的使用者委派 Fabric SQL 瀏覽器模式。
+
 1. 先完成 ZIP 根目錄 `install-guide.txt` 的 VM、HTTPS、首次改密碼及安裝啟用。
    網站 `/ai-finops/healthz` 回覆成功，不代表已接通 Fabric。
 2. 在工作站準備 PowerShell 7、Azure CLI、Terraform 及 OpenSSH。
@@ -53,6 +115,9 @@ identity must be resolved before claiming that every platform function works.
 5. 依 [RUNTIME-SQL.md](./RUNTIME-SQL.md) 準備獨立的核准後臺身分、
    SQL item Read 及資料表權限，設定受保護的 VM 環境檔，再驗證實際告警操作。
    管理員登入成功、工作區身分、網站 HTTPS 憑證都不能取代 VM 的後臺憑證。
+   先執行 `Connect-FabricRuntime.ps1` 唯讀檢查；必須實際回覆
+   `database: connected` 及 `permissionsVerified: 13`，才可加 `-Apply`。
+   沒有這個結果時，完整平台仍未連通，不能只因安裝成功而交付為全功能正常。
 6. Azure Live 另依 [Azure Live web sign-in](#azure-live-web-sign-in)
    設定 Microsoft 應用與實際瀏覽器登入。最後核對網站、Fabric、
    權限邊界及資料；缺資料或被限流時不可宣稱消耗為零。
