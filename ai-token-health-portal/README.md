@@ -558,6 +558,7 @@ local development fixtures, never claimed as Fabric data.
 
 ```powershell
 # Use the existing authorized Fabric administrator CLI context.
+$env:FABRIC_PUBLISH_AZURE_CLI_ACCOUNT_ID = '<authorized-fabric-cli-account-id>'
 node publish-demo.js --seed
 # Add missing response playbooks to an existing document without replacing
 # usage rows, policies, unrelated fields or existing authored playbooks.
@@ -566,6 +567,14 @@ node publish-demo.js --upgrade-playbooks
 # Subsequent publication reads the existing document; it does not overwrite it.
 node publish-demo.js
 ```
+
+`FABRIC_PUBLISH_AZURE_CLI_ACCOUNT_ID` binds the publisher to an existing
+authorized CLI account without changing the workstation's global selection.
+For routine readback/publication, run only `node publish-demo.js`, with
+neither mutation flag. The
+[existing website data publication method](./deployment/fabric/README.md#existing-website-data-publication-method)
+separates this public synthetic artifact path from direct Azure Live APIs
+and an authenticated continuous VM SQL connection.
 
 The Demo alert center demonstrates rolling thresholds, seven-day spikes,
 overnight schedules and monthly budgets. Visitors can preview thresholds,

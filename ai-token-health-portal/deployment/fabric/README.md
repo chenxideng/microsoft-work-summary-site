@@ -77,6 +77,59 @@ Installer manifest fields describe these verification boundaries. They never
 promise that another tenant's identity, consent, data view or monitoring
 permissions are already configured.
 
+## Existing website data publication method
+
+The existing public Demo is **not** a continuous VM SQL connection. An
+authorized release maintainer reads the pre-existing public synthetic
+`dbo.portal_demo_content` document from Fabric SQL on the administration
+workstation, validates the document and content hash, and publishes
+`demo-snapshot.json` with the website release. The customer installer includes
+that same verified public snapshot.
+
+The serving VM reads this local release artifact. Its provenance must keep
+`mode: "fabric_published_snapshot"`, `synthetic: true` and
+`runtimeConnection: false`. `publishedAt` is the snapshot publication time,
+not the original data/scenario date and not evidence of fresh real usage.
+Azure Live instead reads ARM, Azure Monitor and billing APIs directly under
+the signed-in user's existing access; it does not read the public Demo from
+Fabric SQL.
+
+To repeat the existing release-maintainer flow from the application source
+directory, explicitly select the existing authorized Fabric CLI profile:
+
+```powershell
+$env:FABRIC_PUBLISH_AZURE_CLI_ACCOUNT_ID = '<authorized-fabric-cli-account-id>'
+node publish-demo.js
+if ($LASTEXITCODE -ne 0) { throw 'Fabric readback/publication failed. Do not deploy a replacement snapshot.' }
+```
+
+This avoids choosing the wrong personal/default CLI account and does not
+change the global CLI selection. The configured Demo workspace/database
+identifiers and publication format remain pinned by `demo-content.js`; this
+is not an arbitrary SQL exporter. Use the existing authorized administrator
+profile only on the workstation. Do not copy its cache, tokens or passwords
+to the VM, installer or Git.
+
+The command above has no `--seed` or `--upgrade-playbooks` flag: it reads the
+existing public synthetic document without creating tables or modifying
+Fabric data. If the source document is absent, invalid or unauthorized,
+publication must fail rather than generate local substitutes or seed data.
+Publish the verified artifact through the existing guarded website-release
+process, preserve the original scenario date, and compare the live
+`demoContent.contentHash` with the Fabric readback before claiming this
+publication path passed.
+
+This method can reproduce the website's public Demo, but cannot provide
+interactive SQL alert writes, real private usage ingestion, background
+evaluation, or an unattended workload credential. Those functions retain
+the separate authorization and runtime acceptance gates below.
+
+現網的公開示範資料走「工作站以已授權帳號讀取 Fabric → 驗證公開合成
+資料及雜湊 → 發布快照 → VM 讀取快照」；不是 VM 常駐直連。
+安裝包會帶同一份公開快照，因此可依此方式運行示範網站，但不會自動取得
+客戶租戶的 SQL 權限。實際業務資料、告警寫入與背景監控不得當作此公開
+快照流程的一部分；發布時間與原始示範日期也必須分開說明。
+
 ## What counts as a successful deployment
 
 These are separate acceptance gates. Do not stop at resource creation or a

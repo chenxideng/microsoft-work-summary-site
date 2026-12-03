@@ -2,8 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contentHash, createDemoContent, demoAlertInventory, demoFabric, demoProvenance, previewDemoAlert, replayDemoAlert, upgradeDemoPlaybooks, validateDemoSnapshot } from '../demo-content.js';
 import { createApp } from '../server.js';
+import { createPublicationCredential } from '../publish-demo.js';
 const content = createDemoContent(new Date('2026-11-11T13:00:00Z'));
 const snapshot = () => ({ schemaVersion: 1, ...demoFabric, publishedAt: '2026-11-11T14:00:00Z', contentHash: contentHash(content), content });
+
+test('publication selects the explicit existing CLI profile without combining incompatible tenant flags or accepting another tenant token', async () => {
+  const options = [], scopes = [];
+  let tokenTenant = demoFabric.tenantId;
+  class Credential {
+    constructor(value) { options.push(value); }
+    async getToken(scope) {
+      scopes.push(scope);
+      return { token: `header.${Buffer.from(JSON.stringify({ tid: tokenTenant })).toString('base64url')}.fixture`,
+        expiresOnTimestamp: Date.now() + 3600000 };
+    }
+  }
+  const accountId = '12345678-1234-4234-8234-123456789012';
+  const credential = createPublicationCredential(accountId, Credential);
+  await credential.getToken('https://api.fabric.microsoft.com/.default');
+  await credential.getToken('https://database.windows.net/.default');
+  assert.deepEqual(options, [{ processTimeoutInMs: 20000, subscription: accountId }]);
+  await assert.rejects(credential.getToken('https://graph.microsoft.com/.default'), /limited/);
+  assert.equal(scopes.length, 2);
+  tokenTenant = accountId;
+  await assert.rejects(credential.getToken('https://api.fabric.microsoft.com/.default'), /different tenant/);
+  const legacy = createPublicationCredential(undefined, Credential);
+  assert.deepEqual(options[1], { processTimeoutInMs: 20000, tenantId: demoFabric.tenantId });
+  assert.ok(legacy);
+  assert.throws(() => createPublicationCredential('unexpected profile', Credential), /explicitly authorized/);
+});
 
 test('Fabric publication is bound to the new workspace and detects corrupt content', () => {
   assert.equal(validateDemoSnapshot(snapshot()).content.rows.length, 540);
