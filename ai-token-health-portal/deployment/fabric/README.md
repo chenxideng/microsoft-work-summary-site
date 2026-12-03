@@ -55,7 +55,7 @@ connection evidence.
 
 ## What this release includes
 
-The v1.5.5 customer executable supports certificate and managed-identity
+The v1.5.6 customer executable supports certificate and managed-identity
 runtime checks through `Connect-FabricRuntime.ps1` and
 `--fabric-runtime-check`, with optional direct business configuration.
 Azure Live has its separate delegated ARM sign-in.
@@ -147,6 +147,15 @@ healthy Demo page.
 `platformReady`, `initialized`, a submitted job, and an administrator SQL
 connection do not establish the unattended-storage gate. A missing runtime
 identity must be resolved before claiming that every platform function works.
+
+For policy-write acceptance, create an explicitly approved test policy, change
+its threshold, timezone/schedule and cooldown, then reload from SQL and confirm
+those exact fields plus the new version. Save returns only after the actual
+policy readback and audit write commit together. Pause/resume and deletion
+also require the current version. A stale/conflicting edit must return
+HTTP 409 without extra audit events or an overwrite. Verify another owner and
+tenant cannot edit/read the policy. Do not equate administrator-only SQL
+acceptance or fixture-authenticated API tests with the service's real identity.
 
 ## 繁體中文部署順序
 

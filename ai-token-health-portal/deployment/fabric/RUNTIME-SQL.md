@@ -30,7 +30,7 @@ user authorization flow reports `Need admin approval`, stop that flow until
 an authorized administrator approves the intended application and user.
 Changing client IDs, borrowing first-party app credentials, using a different
 user's token, or adding credentials to a Fabric workspace-managed identity is
-not an approved remedy. The shipped v1.5.5 runtime connector does not use a
+not an approved remedy. The shipped v1.5.6 runtime connector does not use a
 browser user session or administrator CLI cache as its background identity.
 
 Before deployment, the approved administrator needs read access to the exact
@@ -235,6 +235,15 @@ Confirm another portal role/owner cannot read or edit that private policy.
 Keep the alert audit trail. Do not use a production workload for writes merely
 to pass QA, send real notifications without approval, or call a missing
 storage configuration a passed database test.
+
+Policy saves are direct SQL transactions, not snapshot publication. The
+v1.5.6 save path reads the exact tenant/owner/ID policy back before commit and
+verifies its full JSON, version and enabled flag with the requested change.
+It returns the SQL-read document only after policy and audit commit together.
+Test changed threshold, schedule/timezone and cooldown after a fresh reload,
+and require a stale edit to fail with HTTP 409 without creating an audit
+record. No local/browser fallback is permitted. Network/DNS success alone
+cannot satisfy the separate Microsoft Entra identity and SQL grants.
 
 The installation preflight is read-only and verifies authentication,
 encryption, target database and exact permissions; it does not claim alert

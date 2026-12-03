@@ -53,9 +53,61 @@ test('Fabric SQL reader parameterizes both identity boundaries and uses verified
 test('stale policy updates roll back rather than overwrite newer configuration or report success', async () => {
   const mock = fixture(() => ({ recordset: [], rowsAffected: [0] }));
   const store = createAlertStore(env, mock.options);
-  await assert.rejects(store.save(identity, rule, 1), error => error.status === 409);
+  await assert.rejects(store.save(identity, { ...rule, version: 2 }, 1), error => error.status === 409);
   assert.deepEqual(mock.transactions, [['begin', 'serializable'], ['rollback']]);
   assert.ok(mock.calls.every(call => !call.query.includes('INSERT INTO dbo.alert_events')));
+  assert.equal(store.status, 'connected');
+});
+
+test('policy saves commit only after tenant/owner-scoped SQL readback matches the requested revision and flags', async () => {
+  const changed = { ...rule, version: 2, threshold: 2000, cooldownMinutes: 120, enabled: false };
+  const mock = fixture(({ query }) => query.startsWith('SELECT policy,version,enabled')
+    ? { recordset: [{ policy: JSON.stringify(changed), version: 2, enabled: false }] }
+    : { recordset: [], rowsAffected: [1] });
+  const saved = await createAlertStore(env, mock.options).save(identity, changed, 1);
+  assert.deepEqual(saved, changed);
+  assert.notEqual(saved, changed);
+  assert.deepEqual(mock.transactions, [['begin', 'serializable'], ['commit']]);
+  const readback = mock.calls.at(-1);
+  assert.match(readback.query, /id=@id AND tenant_id=@tenant AND owner_id=@owner/);
+  assert.equal(readback.parameters.tenant, tenant);
+  assert.equal(readback.parameters.owner, owner);
+  assert.equal(readback.parameters.id, id);
+});
+
+test('missing, corrupt or mismatched policy readback and failed audits roll back instead of claiming saved', async () => {
+  for (const result of [[], [{ policy: '{', version: 1, enabled: true }],
+    [{ policy: JSON.stringify({ ...rule, threshold: 9999 }), version: 1, enabled: true }],
+    [{ policy: JSON.stringify(rule), version: 2, enabled: true }],
+    [{ policy: JSON.stringify(rule), version: 1, enabled: false }]]) {
+    const mock = fixture(({ query }) => query.startsWith('SELECT policy,version,enabled')
+      ? { recordset: result } : { recordset: [], rowsAffected: [1] });
+    const store = createAlertStore(env, mock.options);
+    await assert.rejects(store.save(identity, rule), error => error.status === 503);
+    assert.deepEqual(mock.transactions, [['begin', 'serializable'], ['rollback']]);
+    assert.equal(store.status, 'unavailable');
+  }
+  const mock = fixture(({ query }) => {
+    if (query.startsWith('INSERT INTO dbo.alert_events')) throw new Error('fixture audit write rejected');
+    return { recordset: [], rowsAffected: [1] };
+  });
+  await assert.rejects(createAlertStore(env, mock.options).save(identity, rule), /audit write rejected/);
+  assert.deepEqual(mock.transactions, [['begin', 'serializable'], ['rollback']]);
+  assert(mock.calls.every(call => !call.query.startsWith('SELECT policy,version,enabled')));
+});
+
+test('foreign policy owner/tenant and incoherent versions are rejected before acquiring a SQL connection', async () => {
+  const mock = fixture();
+  const store = createAlertStore(env, mock.options);
+  for (const candidate of [{ ...rule, ownerId: tenant }, { ...rule, tenantId: owner }]) {
+    await assert.rejects(store.save(identity, candidate), error => error.status === 403);
+  }
+  for (const [candidate, expected] of [[rule, 1], [{ ...rule, version: 3 }, 1],
+    [{ ...rule, version: 0 }, null], [{ ...rule, version: 2 }, null]]) {
+    await assert.rejects(store.save(identity, candidate, expected), error => error.status === 400);
+  }
+  assert.equal(mock.configurations.length, 0);
+  assert.equal(mock.calls.length, 0);
 });
 test('completed source windows are deduplicated across restarted store instances before state or notification writes', async () => {
   const evaluatedAt = now.toISOString();

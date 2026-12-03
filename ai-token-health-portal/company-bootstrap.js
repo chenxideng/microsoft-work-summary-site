@@ -111,6 +111,17 @@ alerts.database as connected; local controlPlane SQLite is not Fabric proof.
 The optional -EnableUsage requires a real complete dbo.ai_usage_daily view.
 It does not create ingestion data or enable background monitoring.
 
+Policy writeback (v1.5.6 or newer):
+Creating/editing a live policy writes directly to dbo.alert_rules and appends
+its audit event in one SQL transaction. The transaction verifies an actual
+tenant/owner-scoped readback, including the complete policy, version and
+enabled flag, before commit. Only then does the API return saved success.
+After saving, reload and verify the exact threshold, time zone, schedule and
+cooldown; stale edits return HTTP 409, never an overwrite. No browser/local
+policy fallback is used. This requires the approved runtime SQL identity and
+real Azure sign-in/resource access. A successful TCP 1433 check is not SQL
+authentication. Follow RUNTIME-SQL.md; never copy administrator tokens to the VM.
+
 Direct business configuration (v1.5.5 or newer):
 The post-provision command also creates the empty configuration and audit tables
 from fabric-deployment/business-configuration.sql; it inserts no default values.
@@ -208,6 +219,16 @@ healthz 的 fabricRuntime.status 與 alerts.database 都須為 connected；
 controlPlane 的 SQLite 不是 Fabric。不要在連線 JSON 放 token 或私鑰。
 只有真實 dbo.ai_usage_daily view 完整可讀時才加 -EnableUsage；
 此流程不會填假資料、建立用量來源或自行啟用背景監控。
+
+Policy 直接寫回（v1.5.6 或更新版本）：
+真實模式建立／修改 policy 時，直接寫入 dbo.alert_rules，
+並在同一 SQL 交易寫入審計。提交前會按真實租戶／擁有人回讀，
+核對完整 policy、版本及啟用狀態，全部成功才回覆已儲存。
+儲存後重新載入核對閾值、時區、排程及冷卻時間；
+舊版本回覆 HTTP 409，不覆蓋其他更改，不改存本機／瀏覽器。
+此功能仍須有已核准的後臺 SQL 身分及真實 Azure 登入／資源權限。
+TCP 1433 可連通不等於 SQL 已認證。請依 RUNTIME-SQL.md 完成授權，
+不得把管理員 token 複製至 VM。
 
 業務配置直連 Fabric（v1.5.5 或更新版本）：
 post-provision 同時依 fabric-deployment/business-configuration.sql 建立空的

@@ -111,7 +111,7 @@ pricing before changing workloads. No automatic routing or business writes occur
 
 ## Connect Azure Live data
 
-The v1.5.5 installer supplies a separate guarded **VM-to-Fabric runtime**
+The v1.5.6 installer supplies a separate guarded **VM-to-Fabric runtime**
 connection workflow. Follow
 [Connect the approved runtime identity](./deployment/fabric/README.md#configure-the-runtime-identity)
 to check the actual systemd workload identity before explicit activation,
@@ -465,6 +465,23 @@ event/audit history. Previews use the signed-in user's delegated Azure access;
 they never save policies or send notifications. Missing Fabric configuration
 disables saving explicitly, without using browser storage or Demo records.
 
+Create and edit requests write the actual policy to `dbo.alert_rules` and
+its audit event to `dbo.alert_events` in one serializable transaction.
+In v1.5.6, the transaction reads the policy back with the authenticated
+tenant/owner/ID predicates and verifies its complete JSON, version and enabled
+flag before commit. The API returns that SQL-read document, not the submitted
+browser object. A failed/mismatched readback or audit rolls back and returns
+an error; an HTTP 409 conflict never overwrites a newer version or marks a
+healthy database unavailable. Reloading uses a new SQL connection, not a local
+policy copy. Existing API response shapes remain unchanged.
+
+The save contract is `POST /api/azure/alerts` for a new policy and
+`PUT /api/azure/alerts/:id` with the current `version` for an edit.
+Tenant/owner identity cannot be supplied by the browser. Editing rechecks
+delegated Azure access to the resource and requires the local `alerts.edit`
+permission. A working configuration page, Demo or TCP 1433 check does not
+enable this operation without the approved Fabric runtime identity.
+
 Supported policies are absolute rolling-window thresholds, seven-day historical
 spikes, cumulative local-time intervals (including overnight and DST), daily
 reported cost and monthly reported budget limits. Threshold comparisons are
@@ -481,9 +498,10 @@ Configure a writable **SQL Database in Fabric**, not the read-only Lakehouse SQL
 analytics endpoint, with `ALERT_SQL_SERVER`, `ALERT_SQL_DATABASE` and
 `ALERT_TENANT_ID`. The configured backend identity needs the necessary Fabric item
 and SQL permissions. Initialize `fabric/alerts.sql` using a deployment identity;
-the runtime identity does not need schema-creation permissions. Runtime writes
-require SELECT/INSERT/UPDATE/DELETE on the four alert tables. Configure these
-grants explicitly and narrowly.
+the runtime identity does not need schema-creation permissions. Apply only the
+13 object permissions listed in
+[runtime-grants.sql](./deployment/fabric/runtime-grants.sql), not CRUD on every
+table. Configuration mode adds five separate permissions, for 18 total.
 
 SQL authentication and customer ownership are separate. `ALERT_TENANT_ID`
 continues to restrict customer policies and Azure monitoring; do not change it

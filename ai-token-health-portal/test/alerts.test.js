@@ -142,7 +142,16 @@ async function authenticatedServer(store, fn) {
 test('alert APIs require trusted identity, same origin and configured storage; never substitute demo persistence', async () => {
   const saved = [];
   await authenticatedServer({ configured: true, tenantId: tenant, list: async id => { assert.deepEqual(id, { ...identity, name: 'Microsoft Entra account' }); return { rules: saved, events: [] }; },
-    save: async (id, rule) => { assert.equal(id.tenantId, tenant); saved.push(rule); return rule; }
+    save: async (id, rule, expected = null) => {
+      assert.equal(id.tenantId, tenant);
+      if (expected !== null && saved[0]?.version !== expected) throw Object.assign(new Error('Fixture revision conflict'), { status: 409 });
+      saved.splice(0, saved.length, rule);
+      return rule;
+    },
+    remove: async (_id, ruleId, version) => {
+      assert.equal(ruleId, saved[0].id); assert.equal(version, saved[0].version);
+      saved.splice(0);
+    }
   }, async (base, headers) => {
     assert.equal((await fetch(`${base}/alerts`, { headers })).status, 200);
     assert.equal((await fetch(`${base}/alerts`, { method: 'POST', headers: { ...headers, Origin: 'https://evil.example' }, body: JSON.stringify(policy) })).status, 403);
@@ -151,6 +160,25 @@ test('alert APIs require trusted identity, same origin and configured storage; n
     assert.equal(created.status, 201); const rule = await created.json();
     assert.equal(rule.ownerId, owner); assert.equal(rule.tenantId, tenant);
     assert.equal((await fetch(`${base}/alerts/${rule.id}`, { method: 'PUT', headers, body: JSON.stringify({ ...policy, version: 0 }) })).status, 400);
+    const edit = { ...policy, threshold: 2000, kind: 'schedule', startHour: 21, endHour: 7,
+      timezone: 'Asia/Tokyo', cooldownMinutes: 120, enabled: false, version: 1 };
+    const edited = await fetch(`${base}/alerts/${rule.id}`, { method: 'PUT', headers, body: JSON.stringify(edit) });
+    assert.equal(edited.status, 200);
+    const updated = await edited.json();
+    assert.equal(updated.version, 2);
+    for (const key of ['threshold', 'kind', 'startHour', 'endHour', 'timezone', 'cooldownMinutes', 'enabled']) {
+      assert.equal(updated[key], edit[key], key);
+    }
+    const reload = await (await fetch(`${base}/alerts`, { headers })).json();
+    assert.equal(reload.rules[0].threshold, 2000);
+    assert.equal((await fetch(`${base}/alerts/${rule.id}`, {
+      method: 'PUT', headers, body: JSON.stringify(edit)
+    })).status, 409);
+    const deleted = await fetch(`${base}/alerts/${rule.id}`, {
+      method: 'DELETE', headers, body: JSON.stringify({ version: 2 })
+    });
+    assert.equal(deleted.status, 200);
+    assert.equal(saved.length, 0);
   });
   await authenticatedServer({ configured: false }, async (base, headers) => {
     assert.equal((await (await fetch(`${base}/alerts`, { headers })).json()).configured, false);

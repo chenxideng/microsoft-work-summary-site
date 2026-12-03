@@ -1,6 +1,7 @@
 import mssql from 'mssql';
 import { createAlertCredential } from './alert-identity.js';
 import { alertError, alertWindow, transitionAlert } from './alerts.js';
+import { GUID } from './cli-input.js';
 
 export function alertStoreConfigured(env) {
   return Boolean(env.ALERT_SQL_SERVER && env.ALERT_SQL_DATABASE && env.ALERT_TENANT_ID);
@@ -21,13 +22,20 @@ export function createAlertStore(env = process.env, { credential = createAlertCr
         options: { encrypt: true, trustServerCertificate: false }, connectionTimeout: 15000,
         requestTimeout: 20000, pool: { max: 2 }
       });
-      await pool.connect(); const value = await fn(pool); status = 'connected'; return value;
+      await pool.connect(); status = 'connected'; return await fn(pool);
     }
-    catch (error) { status = 'unavailable'; throw error; }
+    catch (error) { if (!error.status || error.status >= 500) status = 'unavailable'; throw error; }
     finally { if (pool) await pool.close(); }
   };
+  const identityScope = identity => {
+    if (!configured) throw alertError('Fabric writable SQL database is not configured.', 503);
+    if (!identity || !GUID.test(identity.tenantId || '') || !GUID.test(identity.objectId || '')
+      || identity.tenantId.toLowerCase() !== env.ALERT_TENANT_ID.toLowerCase()) {
+      throw alertError('This Fabric store is not enabled for your tenant.', 403);
+    }
+  };
   const scope = (request, identity) => {
-    if (identity.tenantId.toLowerCase() !== env.ALERT_TENANT_ID?.toLowerCase()) throw alertError('This Fabric store is not enabled for your tenant.', 403);
+    identityScope(identity);
     return request.input('tenant', sql.UniqueIdentifier, identity.tenantId).input('owner', sql.UniqueIdentifier, identity.objectId);
   };
   const transaction = fn => connect(async pool => {
@@ -44,6 +52,7 @@ export function createAlertStore(env = process.env, { credential = createAlertCr
   return {
     configured, get status() { return status; }, tenantId: env.ALERT_TENANT_ID || null, connect,
     async list(identity) {
+      identityScope(identity);
       return connect(async pool => {
         const rules = await scope(pool.request(), identity).query('SELECT policy,state FROM dbo.alert_rules WHERE tenant_id=@tenant AND owner_id=@owner ORDER BY updated_at DESC');
         const events = await scope(pool.request(), identity).query('SELECT TOP (100) id,rule_id,event_type,evidence,occurred_at FROM dbo.alert_events WHERE tenant_id=@tenant AND owner_id=@owner ORDER BY occurred_at DESC,id');
@@ -53,9 +62,22 @@ export function createAlertStore(env = process.env, { credential = createAlertCr
       });
     },
     async save(identity, rule, expectedVersion = null) {
+      identityScope(identity);
+      if (!rule || !GUID.test(rule.id || '') || !GUID.test(rule.tenantId || '') || !GUID.test(rule.ownerId || '')
+        || rule.tenantId.toLowerCase() !== identity.tenantId.toLowerCase()
+        || rule.ownerId.toLowerCase() !== identity.objectId.toLowerCase()) {
+        throw alertError('Policy identity must match the authenticated tenant and owner.', 403);
+      }
+      if (!Number.isInteger(rule.version) || rule.version < 1 || rule.version > 2147483647
+        || (expectedVersion === null ? rule.version !== 1
+          : !Number.isInteger(expectedVersion) || expectedVersion < 1 || expectedVersion >= 2147483647
+            || rule.version !== expectedVersion + 1)) {
+        throw alertError('Supply the current policy version; a saved edit must advance exactly one revision.');
+      }
+      const policy = JSON.stringify(rule);
       return transaction(async tx => {
         const request = scope(new sql.Request(tx), identity).input('id', sql.UniqueIdentifier, rule.id)
-          .input('policy', sql.NVarChar(sql.MAX), JSON.stringify(rule)).input('enabled', sql.Bit, rule.enabled)
+          .input('policy', sql.NVarChar(sql.MAX), policy).input('enabled', sql.Bit, rule.enabled)
           .input('version', sql.Int, rule.version).input('expected', sql.Int, expectedVersion);
         if (expectedVersion === null) {
           await request.query(`IF (SELECT COUNT(*) FROM dbo.alert_rules WITH (UPDLOCK,HOLDLOCK) WHERE tenant_id=@tenant AND owner_id=@owner)>=50
@@ -67,10 +89,23 @@ export function createAlertStore(env = process.env, { credential = createAlertCr
           if (result.rowsAffected[0] !== 1) throw alertError('The policy changed or is no longer available. Refresh before editing.', 409);
         }
         await audit(tx, rule, expectedVersion === null ? 'created' : 'updated', { name: rule.name, version: rule.version, enabled: rule.enabled });
-        return rule;
+        const readback = await scope(new sql.Request(tx), identity).input('id', sql.UniqueIdentifier, rule.id)
+          .query('SELECT policy,version,enabled FROM dbo.alert_rules WHERE id=@id AND tenant_id=@tenant AND owner_id=@owner');
+        let saved;
+        try { saved = readback.recordset?.length === 1 ? JSON.parse(readback.recordset[0].policy) : null; }
+        catch { throw alertError('Fabric policy readback is invalid. The policy and audit transaction was not committed.', 503); }
+        if (!saved || JSON.stringify(saved) !== policy || readback.recordset[0].version !== rule.version
+          || readback.recordset[0].enabled !== rule.enabled) {
+          throw alertError('Fabric policy readback does not match the requested revision. The policy and audit transaction was not committed.', 503);
+        }
+        return saved;
       });
     },
     async remove(identity, id, version) {
+      identityScope(identity);
+      if (!GUID.test(id || '') || !Number.isInteger(version) || version < 1 || version > 2147483647) {
+        throw alertError('Supply the policy ID and its current integer version.');
+      }
       return transaction(async tx => {
         const request = scope(new sql.Request(tx), identity).input('id', sql.UniqueIdentifier, id).input('version', sql.Int, version);
         const result = await request.query('DELETE FROM dbo.alert_rules OUTPUT deleted.policy WHERE id=@id AND tenant_id=@tenant AND owner_id=@owner AND version=@version');
