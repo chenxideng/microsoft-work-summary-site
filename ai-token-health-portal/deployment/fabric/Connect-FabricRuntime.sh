@@ -129,7 +129,8 @@ values=result['environment']
 allowed={'ALERT_SQL_SERVER','ALERT_SQL_DATABASE','ALERT_TENANT_ID','ALERT_SQL_AUTH_TENANT_ID',
  'ALERT_SQL_CLIENT_ID','ALERT_SQL_CERTIFICATE_PATH','FABRIC_RUNTIME_VERIFY_ON_START',
  'FABRIC_RUNTIME_USAGE_ENABLED','FABRIC_SQL_SERVER','FABRIC_SQL_DATABASE','FABRIC_SQL_AUTH_MODE',
- 'FABRIC_SQL_AUTH_TENANT_ID','FABRIC_SQL_CLIENT_ID','FABRIC_SQL_CERTIFICATE_PATH'}
+ 'FABRIC_SQL_AUTH_TENANT_ID','FABRIC_SQL_CLIENT_ID','FABRIC_SQL_CERTIFICATE_PATH',
+ 'FABRIC_BUSINESS_CONFIG_ENABLED'}
 if not values or set(values)-allowed or any(not isinstance(value,str) or '\n' in value or '\r' in value or '\x00' in value for value in values.values()):
     raise ValueError('Unexpected runtime environment output')
 before=environment.read_bytes()
@@ -150,6 +151,8 @@ for line in lines:
         out.append(line)
 if existing.get('ALERT_MONITOR_ENABLED')=='true' and existing.get('ALERT_TENANT_ID','').lower()!=values['ALERT_TENANT_ID'].lower():
     raise ValueError('Stop and verify the separately authorized background monitor before changing its application tenant')
+if existing.get('FABRIC_BUSINESS_CONFIG_ENABLED')=='true' and values.get('FABRIC_BUSINESS_CONFIG_ENABLED')!='true':
+    raise ValueError('Preserve the explicit -EnableBusinessConfiguration option when reconnecting an enabled configuration store')
 if out and not out[-1].endswith('\n'):
     out[-1]+='\n'
 out.extend(key+'='+json.dumps(values[key])+'\n' for key in sorted(set(values)-seen))

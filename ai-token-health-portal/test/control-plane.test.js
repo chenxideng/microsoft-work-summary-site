@@ -51,7 +51,8 @@ test('workstation Fabric asset catalog is an explicit public whitelist, never st
     'variables.tf', 'versions.tf', 'Deploy-Fabric.ps1', 'README.md',
     'RUNTIME-SQL.md', 'runtime-grants.sql', 'fabric-postprovision.schema.json',
     'MIRROR-READINESS.md', 'alerts.sql', 'consumption-analysis.py',
-    'Connect-FabricRuntime.ps1', 'Connect-FabricRuntime.sh', 'fabric-runtime.schema.json'
+    'Connect-FabricRuntime.ps1', 'Connect-FabricRuntime.sh', 'fabric-runtime.schema.json',
+    'business-configuration.sql'
   ].map(name => `fabric-deployment/${name}`).sort();
   assert.deepEqual(COMPANY_DEPLOYMENT_ASSETS.map(asset => asset.name).sort(), names);
   assert.deepEqual(readCompanyDeploymentAssets().map(asset => asset.name).sort(), names);

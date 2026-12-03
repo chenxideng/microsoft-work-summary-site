@@ -13,6 +13,8 @@ export const permissions = Object.freeze({
   'consumption.view': [],
   'alerts.view': ['consumption.view'],
   'alerts.edit': ['consumption.view', 'alerts.view'],
+  'configuration.view': ['consumption.view'],
+  'configuration.edit': ['consumption.view', 'configuration.view'],
   'assistant.view': ['consumption.view'],
   'exports.view': ['consumption.view'],
   'access.view': [],

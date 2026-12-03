@@ -111,7 +111,7 @@ pricing before changing workloads. No automatic routing or business writes occur
 
 ## Connect Azure Live data
 
-The v1.5.4 installer also supplies a separate guarded **VM-to-Fabric runtime**
+The v1.5.5 installer supplies a separate guarded **VM-to-Fabric runtime**
 connection workflow. Follow
 [Connect the approved runtime identity](./deployment/fabric/README.md#configure-the-runtime-identity)
 to check the actual systemd workload identity before explicit activation,
@@ -125,6 +125,27 @@ before expecting a complete connected installation. The public package does
 not include a preauthorized tenant identity or an accepted delegated Fabric
 SQL browser-session mode; native administrator-consent refusal must be
 resolved by an authorized tenant administrator, not a token fallback.
+
+Business configuration has a separate protected editor at
+[/ai-finops/configuration/](https://charlesdeng.eastasia.cloudapp.azure.com/ai-finops/configuration/).
+After the approved runtime connection, explicitly enable
+`-EnableBusinessConfiguration` and require all 18 object permissions.
+Follow [Direct business configuration](./deployment/fabric/README.md#direct-business-configuration).
+Tenant-shared budgets, model input/cache rates, FX, health policies and
+optimization assumptions are read directly from Fabric SQL on each configured
+private Fabric-usage analytics request. Saves use revisions and atomic SQL
+audit history; a missing/unavailable document never falls back to local or
+Demo values. Existing non-root roles need explicit configuration permissions.
+Alert thresholds, schedules and cooldowns continue to use their existing
+owner-scoped Fabric alert tables. Authentication, licensing, secrets and
+bootstrap configuration remain separate.
+
+These are planning parameters, not replacements for native Azure bills or
+Monitor observations. Native `/api/azure/*` data, Demo and actual workload
+routing remain unchanged. The existing Notebook does not archive the new
+configuration history. Actual isolated QA SQL create/read/update/conflict/audit
+tests passed under an authorized workstation administrator; this does not
+accept the still-unconfigured production VM workload identity.
 
 The Demo remains at `/ai-finops/`. The independent Live experience is at
 `/ai-finops/live/`; the Demo connection button opens that page.

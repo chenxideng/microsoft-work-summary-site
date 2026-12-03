@@ -1,6 +1,6 @@
 {
   "name": "ai-token-health-portal",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "private": true,
   "description": "AI Consumption Control Tower: Fabric-ready AI usage health and optimization",
   "type": "module",
@@ -26,7 +26,7 @@
     "fabric:initialize": "node setup-fabric.js initialize",
     "fabric:publish-demo": "node publish-demo.js",
     "fabric:collect": "node collect-fabric.js",
-    "check": "node --check server.js && node --check portal-auth.js && node --check portal-credentials.js && node --check analytics.js && node --check fabric.js && node --check azure-auth.js && node --check azure-data.js && node --check azure-aggregate.js && node --check alerts.js && node --check alert-identity.js && node --check alert-store.js && node --check alert-monitor.js && node --check setup-fabric.js && node --check demo-content.js && node --check publish-demo.js && node --check collect-fabric.js && node --check access-geolocation.js && node --check access-log-store.js && node --check access-logging.js && node --check foundry-metrics.js && node --check version.js && node --check cli-input.js && node --check compiled-entry.js && node --check fabric-cli.js && node --check installer/build-backend.js && node --check installer/build-release.js && node --check installer/wrapper.js && node --check installer/verify-frontend.js && node --check installer/compile-bytecode.cjs && node --check installer/sea-bootstrap.cjs"
+    "check": "node --check server.js && node --check portal-auth.js && node --check portal-credentials.js && node --check analytics.js && node --check fabric.js && node --check azure-auth.js && node --check azure-data.js && node --check azure-aggregate.js && node --check alerts.js && node --check alert-identity.js && node --check alert-store.js && node --check alert-monitor.js && node --check setup-fabric.js && node --check demo-content.js && node --check publish-demo.js && node --check collect-fabric.js && node --check access-geolocation.js && node --check access-log-store.js && node --check access-logging.js && node --check foundry-metrics.js && node --check version.js && node --check cli-input.js && node --check compiled-entry.js && node --check fabric-cli.js && node --check installer/build-backend.js && node --check installer/build-release.js && node --check installer/wrapper.js && node --check installer/verify-frontend.js && node --check installer/compile-bytecode.cjs && node --check installer/sea-bootstrap.cjs && node --check business-configuration.js && node --check business-configuration-store.js && node --check fabric-runtime.js"
   },
   "dependencies": {
     "@azure/identity": "^4.13.0",
@@ -34,12 +34,12 @@
     "express": "^4.21.2",
     "jose": "^6.1.0",
     "lucide-react": "^0.468.0",
+    "mmdb-lib": "3.0.5",
     "mssql": "^11.0.1",
+    "opencc-js": "1.4.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "yazl": "^3.3.1",
-    "opencc-js": "1.4.2",
-    "mmdb-lib": "3.0.5"
+    "yazl": "^3.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

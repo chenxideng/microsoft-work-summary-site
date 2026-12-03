@@ -30,7 +30,7 @@ user authorization flow reports `Need admin approval`, stop that flow until
 an authorized administrator approves the intended application and user.
 Changing client IDs, borrowing first-party app credentials, using a different
 user's token, or adding credentials to a Fabric workspace-managed identity is
-not an approved remedy. The shipped v1.5.4 runtime connector does not use a
+not an approved remedy. The shipped v1.5.5 runtime connector does not use a
 browser user session or administrator CLI cache as its background identity.
 
 Before deployment, the approved administrator needs read access to the exact
@@ -82,6 +82,34 @@ effect. Require the actual service identity to authenticate, select the exact
 database, and return all 13 required permissions. A fixture test, successful
 administrator connection, package checksum, configured environment value or
 resource-creation result does not pass this gate.
+
+## Optional configuration-store permissions
+
+The updated post-provision command also initializes the empty tables from
+[business-configuration.sql](./business-configuration.sql).
+It does not insert a template, migrate credentials or enable the feature.
+To opt in, set `@GrantBusinessConfiguration = 1` in the reviewed
+[runtime-grants.sql](./runtime-grants.sql) template. This adds exactly:
+
+| Object | Runtime permissions |
+| --- | --- |
+| `dbo.business_configuration` | SELECT, INSERT, UPDATE |
+| `dbo.business_configuration_audit` | SELECT, INSERT |
+
+Use `Connect-FabricRuntime.ps1 -EnableBusinessConfiguration` for both
+check-only and explicit `-Apply`. All **18** object permissions must pass
+under the actual service identity. Legacy schemaVersion 1 runtime input
+retains the original 13-permission contract; schemaVersion 2 additionally
+requires explicit boolean `enableConfiguration`. Neither mode uses tokens
+supplied by the operator.
+
+The helper sets protected `FABRIC_BUSINESS_CONFIG_ENABLED=true` only after
+the explicit check. Follow the
+[direct configuration procedure](./README.md#direct-business-configuration)
+for local role permissions, tenant sharing, reviewed first save and revision
+conflicts. Configuration/audit live in Fabric SQL, not local/browser storage.
+This does not replace native billing/telemetry, seed missing usage or archive
+configuration history through the existing analysis Notebook.
 
 ## Prepare the approved application's certificate
 

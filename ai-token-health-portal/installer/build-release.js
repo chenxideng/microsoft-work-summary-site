@@ -119,6 +119,8 @@ export async function buildRelease({ frontend, preparedBackend = false } = {}) {
     }
   }
   await copyResource(packageRoot, 'installer/install-vm.sh');
+  await copyResource(packageRoot, 'configuration.html');
+  await copyResource(packageRoot, 'fabric/business-configuration.sql');
   await copyFile(path.join(packageRoot, 'installer', 'install-vm.sh'), path.join(packageRoot, 'install-vm.sh'));
   await rm(path.join(packageRoot, 'installer'), { recursive: true });
   for (const name of await filesIn(path.join(APP_ROOT, 'deployment'))) {

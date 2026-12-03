@@ -167,3 +167,22 @@ test('compiled runtime command rejects admin-token JSON before credentials or we
   assert.equal(JSON.parse(stderr).error.code, 'INVALID_RUNTIME_CONTEXT');
   assert(!stderr.includes('never-copy-admin-token'));
 });
+
+test('explicit configuration mode requires all five additional SQL permissions without weakening the original runtime contract', async () => {
+  const extra = Object.entries({
+    'dbo.business_configuration': ['SELECT', 'INSERT', 'UPDATE'],
+    'dbo.business_configuration_audit': ['SELECT', 'INSERT']
+  }).flatMap(([object_name, values]) => values.map(permission_name => ({
+    database_name: input.sqlDatabase, object_name, permission_name, object_id: 456, allowed: 1
+  })));
+  const context = { ...input, schemaVersion: 2, enableConfiguration: true };
+  const f = fixture({ records: [...rows(), ...extra] });
+  const result = await checkFabricRuntime(context, f);
+  assert.equal(result.permissionsVerified, 18);
+  assert.equal(result.businessConfiguration, 'ready');
+  assert.equal(result.environment.FABRIC_BUSINESS_CONFIG_ENABLED, 'true');
+  assert.equal(result.schemaVersion, 2);
+  await assert.rejects(checkFabricRuntime(context, fixture()), error => error.code === 'RUNTIME_SQL_PERMISSIONS_MISSING');
+  assert.throws(() => validateRuntimeContext({ ...input, enableConfiguration: true }), error => error.code === 'INVALID_RUNTIME_CONTEXT');
+  assert.throws(() => validateRuntimeContext({ ...input, schemaVersion: 2 }), error => error.code === 'INVALID_RUNTIME_CONTEXT');
+});

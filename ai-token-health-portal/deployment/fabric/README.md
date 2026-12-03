@@ -29,7 +29,7 @@ confirm all of these with the owners of the intended Fabric tenant and SQL item:
 
 * An approved VM workload application in the Fabric authentication tenant, with permission to register its public certificate, or a supported matching-tenant VM managed identity
 * The actual enterprise service-principal object ID and any required approved tenant service-principal group policy
-* Read permission on the exact SQL Database item, plus the 13 table permissions in [runtime-grants.sql](./runtime-grants.sql)
+* Read permission on the exact SQL Database item, plus the 13 alert permissions in [runtime-grants.sql](./runtime-grants.sql), or 18 object permissions when business configuration is explicitly enabled
 * The protected VM-local certificate path when using certificate authentication, distinct from the website HTTPS certificate
 
 If these are unavailable, the base website and administrator-run Fabric
@@ -55,9 +55,10 @@ connection evidence.
 
 ## What this release includes
 
-The v1.5.4 customer executable supports certificate and managed-identity
+The v1.5.5 customer executable supports certificate and managed-identity
 runtime checks through `Connect-FabricRuntime.ps1` and
-`--fabric-runtime-check`. Azure Live has its separate delegated ARM sign-in.
+`--fabric-runtime-check`, with optional direct business configuration.
+Azure Live has its separate delegated ARM sign-in.
 This release does **not** include an accepted user-delegated Fabric SQL
 browser-session mode. Do not direct a customer to a `/fabric-connect/`
 workflow that is not shipped in this package, or treat Azure Live ARM
@@ -71,6 +72,7 @@ The retained release verification distinguishes:
 | Trial workspace, SQL schema and completed Notebook deployment | Verified separately using an authorized deployment user; this is not a VM runtime credential |
 | Missing-authorization rejection and failed-startup rollback | Tested on a disposable VM; rollback's positive preflight was explicitly a fixture |
 | Positive 13-permission runtime unit tests | Fixtures; not proof of an approved production workload identity |
+| Versioned business configuration and audit in real Fabric SQL | Verified in an isolated Installer QA database using an authorized workstation administrator, not an unattended VM credential |
 | Production VM workload SQL, alert CRUD, ingestion and continuous monitoring | Not accepted without actual tenant authorization and their own real tests |
 
 Installer manifest fields describe these verification boundaries. They never
@@ -429,6 +431,97 @@ use `Connect-FabricRuntime.ps1` or the installed
 `alerts.database` 都必須是 `connected`。`controlPlane.database` 是本機
 SQLite，不能當成 Fabric 證明。若沒有真實用量 view，預設
 `fabricConfigured` 仍為 false 是正確行為，不代表告警 SQL 未連接。
+
+## Direct business configuration
+
+This v1.5.5 opt-in stores tenant-shared business parameters directly in Fabric
+SQL, not the public Demo snapshot or local SQLite. The approved workload
+identity and genuine Azure Live sign-in remain prerequisites.
+
+1. Install the updated executable and rerun the documented post-provision
+   command against the same approved deployment/state. Do not use
+   `-InfrastructureOnly` for schema initialization. It idempotently creates
+   the two empty tables in [business-configuration.sql](./business-configuration.sql)
+   alongside the unchanged alert schema, without seeding a document.
+2. In [runtime-grants.sql](./runtime-grants.sql), review the exact database,
+   approved client-ID SID and existing principal. Set
+   `@GrantBusinessConfiguration = 1` explicitly and apply it as the authorized
+   administrator. It adds SELECT/INSERT/UPDATE on
+   `dbo.business_configuration` and SELECT/INSERT on
+   `dbo.business_configuration_audit`. No DELETE or broad database grants.
+3. Keep the existing `$Runtime` parameters and run:
+
+   ```powershell
+   .\Connect-FabricRuntime.ps1 @Runtime -EnableBusinessConfiguration
+   .\Connect-FabricRuntime.ps1 @Runtime -EnableBusinessConfiguration -Apply
+   ```
+
+   Do not execute the second command unless the first reports
+   `database: "connected"`, `permissionsVerified: 18` and
+   `businessConfiguration: "ready"`. The helper sets
+   `FABRIC_BUSINESS_CONFIG_ENABLED=true`, retains the protected rollback and
+   requires the same 18 permissions on service startup. Rerunning the helper
+   without the option cannot silently disable an already-enabled store.
+4. Grant `configuration.view` and, for authorized editors,
+   `configuration.edit` in the local portal role manager.
+   Viewing depends on `consumption.view`; editing also depends on
+   `configuration.view`. Existing non-root roles are not automatically
+   escalated. These module permissions do not grant Fabric/Azure permissions.
+5. Sign in to the local portal and Azure Live for the permitted data tenant,
+   then open `/ai-finops/configuration/`. Read the current Fabric revision.
+   An empty database reports `configuration-not-created`, not active defaults.
+   Load the explicitly labelled example only for review; change every
+   applicable assumption before the first explicit save.
+6. Require the saved revision to read back from SQL, reload from a new session,
+   and check recent revisions. `expectedRevision: 0` is only for first
+   creation. A later save must supply the current revision; HTTP 409 preserves
+   unsaved text and requires reload instead of overwriting another editor.
+   Each document revision and actor audit are committed atomically.
+
+The exact document fields are available from the protected
+`GET /api/configuration/template` endpoint. `usdHkdRate`, health thresholds,
+dimension weights and sequential optimization assumptions are global within
+the configured tenant. `applications` supports exact-ID overrides for
+`budgetHKD`, `baselineTokensPerRequest`, `targetCostPerRequestUSD`,
+`smallerModelEligible` and `hasBusinessOutcome`. `models` supports exact-name
+`inputRate` and `cacheRate` overrides, in USD per million input tokens.
+Both override lists are bounded to 100 entries. Unknown fields, identity
+overrides, secrets, invalid ranges, duplicate identifiers and invalid weights
+are rejected. An omitted override retains the observed source planning field;
+it never invents usage or changes stored `costUSD`, tokens or requests.
+
+Once enabled, private `/api/live/dashboard`, export and assistant requests
+read the actual configuration from Fabric every time. Missing configuration
+or failed SQL reads return an explicit failure; there is no browser/local
+cache or Demo fallback. This does not create the separate
+`dbo.ai_usage_daily` ingestion/view contract. Without that contract,
+configuration CRUD can work while private usage analytics remains unavailable.
+The native `/api/azure/*` bills/Monitor metrics stay in their original
+currencies/semantics and do not become fabricated application-level scores.
+No automatic model routing, workload shutdown or Azure bill edits occur.
+
+Alert thresholds, schedules and cooldowns remain in the existing owner-scoped
+alert center. Configuration documents instead are shared by users with the
+required module permission **inside the one configured tenant**; another
+tenant is rejected. Passwords/users, licensing, private keys, installation
+bootstrap and connection credentials remain in their separate protected
+stores. Never enter them into configuration JSON. SQL audit history is
+available here; the existing Spark Notebook does not archive these new tables.
+
+The real isolated Trial QA verified create, independent-client readback,
+update, stale/concurrent conflict rejection, tenant isolation and three
+atomic audit revisions. It used the authorized administration workstation,
+not the production service identity. Do not mark the production VM connected
+until its own approved identity passes these operations.
+
+繁體中文：更新後先執行原本的 post-provision 初始化空的配置／審計表，
+不可只用 `-InfrastructureOnly`。管理員審核並明確啟用
+`@GrantBusinessConfiguration = 1` 後，再依序以
+`-EnableBusinessConfiguration` 執行唯讀檢查及 `-Apply`，必須驗證
+18 項權限。完成平台與 Azure Live 登入，按角色授權後開啟
+`/ai-finops/configuration/`，首次儲存前審核範例；後續更改須符合當前版本。
+配置直接來自 Fabric，SQL 不可用或尚未建立時不會改用 Demo／本機值。
+它不改寫真實帳單、Token 或請求，亦不會自動切換模型。
 
 ## Verify
 

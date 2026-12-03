@@ -2,6 +2,7 @@ import { createPrivateKey, createPublicKey, X509Certificate } from 'node:crypto'
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { createAlertStore } from './alert-store.js';
+import { BUSINESS_CONFIGURATION_PERMISSIONS } from './business-configuration-store.js';
 import { FABRIC_USAGE_COLUMNS } from './fabric.js';
 import { GUID, SafeCliError } from './cli-input.js';
 import { normalizeFabricSqlServer } from './setup-fabric.js';
@@ -12,21 +13,16 @@ const required = {
   'dbo.alert_observations': ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
   'dbo.alert_evaluations': ['SELECT', 'INSERT', 'DELETE']
 };
-const permissionRows = Object.entries(required).flatMap(([table, permissions]) =>
-  permissions.map(permission => `('${table}','${permission}')`)).join(',');
-const permissionQuery = `SELECT DB_NAME() AS database_name, required.object_name,
-  required.permission_name, OBJECT_ID(required.object_name, 'U') AS object_id,
-  HAS_PERMS_BY_NAME(required.object_name, 'OBJECT', required.permission_name) AS allowed
-  FROM (VALUES ${permissionRows}) required(object_name,permission_name);`;
-
 export function validateRuntimeContext(input) {
   const fields = ['schemaVersion', 'authenticationTenantId', 'applicationTenantId',
     'sqlServer', 'sqlDatabase', 'authentication', 'clientId', 'certificatePath', 'enableUsage'];
+  if (input?.schemaVersion === 2) fields.push('enableConfiguration');
   if (!input || Array.isArray(input) || Object.getPrototypeOf(input) !== Object.prototype
     || Object.keys(input).length !== fields.length
-    || fields.some(key => !Object.hasOwn(input, key)) || input.schemaVersion !== 1
+    || fields.some(key => !Object.hasOwn(input, key)) || ![1, 2].includes(input.schemaVersion)
     || !['certificate', 'managed-identity'].includes(input.authentication)
-    || typeof input.enableUsage !== 'boolean') {
+    || typeof input.enableUsage !== 'boolean'
+    || (input.schemaVersion === 2 && typeof input.enableConfiguration !== 'boolean')) {
     throw new SafeCliError('INVALID_RUNTIME_CONTEXT', 'Provide exactly the versioned runtime connection fields. Only certificate or managed-identity authentication is supported; deployment tokens are not accepted.');
   }
   for (const key of ['authenticationTenantId', 'applicationTenantId']) {
@@ -54,7 +50,7 @@ export function validateRuntimeContext(input) {
   } else if (input.certificatePath !== null) {
     throw new SafeCliError('INVALID_RUNTIME_CONTEXT', 'Managed identity must not contain a certificate path or fall back to another credential.');
   }
-  return { ...input, sqlServer: server,
+  return { ...input, enableConfiguration: input.schemaVersion === 2 && input.enableConfiguration, sqlServer: server,
     authenticationTenantId: input.authenticationTenantId.toLowerCase(),
     applicationTenantId: input.applicationTenantId.toLowerCase(),
     clientId: input.clientId?.toLowerCase() || null };
@@ -65,7 +61,8 @@ export function runtimeEnvironment(context) {
     ALERT_SQL_SERVER: context.sqlServer, ALERT_SQL_DATABASE: context.sqlDatabase,
     ALERT_TENANT_ID: context.applicationTenantId, ALERT_SQL_AUTH_TENANT_ID: context.authenticationTenantId,
     ALERT_SQL_CLIENT_ID: context.clientId || '', ALERT_SQL_CERTIFICATE_PATH: context.certificatePath || '',
-    FABRIC_RUNTIME_VERIFY_ON_START: 'true', FABRIC_RUNTIME_USAGE_ENABLED: String(context.enableUsage)
+    FABRIC_RUNTIME_VERIFY_ON_START: 'true', FABRIC_RUNTIME_USAGE_ENABLED: String(context.enableUsage),
+    FABRIC_BUSINESS_CONFIG_ENABLED: String(Boolean(context.enableConfiguration))
   };
   if (context.enableUsage) Object.assign(env, {
     FABRIC_SQL_SERVER: context.sqlServer, FABRIC_SQL_DATABASE: context.sqlDatabase,
@@ -96,16 +93,22 @@ export async function verifyRuntimeCertificate(filename, now = Date.now()) {
   }
 }
 
-export async function verifyRuntimePermissions(pool, { database, enableUsage = false } = {}) {
-  const response = await pool.request().query(permissionQuery);
+export async function verifyRuntimePermissions(pool, { database, enableUsage = false, enableConfiguration = false } = {}) {
+  const objects = { ...required, ...(enableConfiguration ? BUSINESS_CONFIGURATION_PERMISSIONS : {}) };
+  const permissionRows = Object.entries(objects).flatMap(([table, permissions]) =>
+    permissions.map(permission => `('${table}','${permission}')`)).join(',');
+  const response = await pool.request().query(`SELECT DB_NAME() AS database_name, required.object_name,
+    required.permission_name, OBJECT_ID(required.object_name, 'U') AS object_id,
+    HAS_PERMS_BY_NAME(required.object_name, 'OBJECT', required.permission_name) AS allowed
+    FROM (VALUES ${permissionRows}) required(object_name,permission_name);`);
   const rows = response.recordset;
-  const expected = Object.entries(required).flatMap(([table, permissions]) => permissions.map(permission => `${table}:${permission}`));
+  const expected = Object.entries(objects).flatMap(([table, permissions]) => permissions.map(permission => `${table}:${permission}`));
   if (!Array.isArray(rows) || rows.length !== expected.length
     || new Set(rows.map(row => `${row.object_name}:${row.permission_name}`)).size !== expected.length
     || rows.some(row => row.database_name !== database || !expected.includes(`${row.object_name}:${row.permission_name}`)
       || !row.object_id || row.allowed !== 1)) {
     throw new SafeCliError('RUNTIME_SQL_PERMISSIONS_MISSING',
-      'The actual runtime identity lacks the exact database or required alert-table permissions. Initialize alerts.sql, grant SQL-item Read to the approved enterprise identity/group, and apply runtime-grants.sql using the application client ID. No permissions were granted by this check.', 4);
+      'The actual runtime identity lacks the exact database or required table permissions. Initialize alerts.sql and, when requested, business-configuration.sql; grant SQL-item Read to the approved enterprise identity/group and apply the scoped runtime-grants.sql using the application client ID. No permissions were granted by this check.', 4);
   }
   if (enableUsage) {
     try { await pool.request().query(`SELECT TOP (0) ${FABRIC_USAGE_COLUMNS.join(', ')}
@@ -116,7 +119,8 @@ export async function verifyRuntimePermissions(pool, { database, enableUsage = f
     }
   }
   return { database: 'connected', alertTables: 4, permissionsVerified: expected.length,
-    usageView: enableUsage ? 'ready' : 'not_requested', writesPerformed: false };
+    usageView: enableUsage ? 'ready' : 'not_requested',
+    businessConfiguration: enableConfiguration ? 'ready' : 'not_requested', writesPerformed: false };
 }
 
 export async function checkFabricRuntime(input, { credential, driver, now = Date.now } = {}) {
@@ -128,9 +132,9 @@ export async function checkFabricRuntime(input, { credential, driver, now = Date
     { ...(credential ? { credential } : {}), ...(driver ? { driver } : {}) });
   try {
     const result = await store.connect(pool => verifyRuntimePermissions(pool, {
-      database: context.sqlDatabase, enableUsage: context.enableUsage
+      database: context.sqlDatabase, enableUsage: context.enableUsage, enableConfiguration: context.enableConfiguration
     }));
-    return { schemaVersion: 1, authentication: context.authentication, automaticCredentialFallback: false,
+    return { schemaVersion: context.schemaVersion, authentication: context.authentication, automaticCredentialFallback: false,
       authenticationTenantId: context.authenticationTenantId, applicationTenantId: context.applicationTenantId,
       ...result, ...certificate, environment };
   } catch (error) {

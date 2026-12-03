@@ -1,11 +1,14 @@
+import { applyBusinessConfiguration, businessConfigurationTemplate, validateBusinessConfiguration } from './business-configuration.js';
+
 export const dimensions = ['subscription', 'application', 'department', 'model', 'customer', 'environment'];
-const weights = { cost: 0.3, reliability: 0.25, model: 0.25, governance: 0.2 };
+const defaults = businessConfigurationTemplate();
 const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
 const clamp = value => Math.max(0, Math.min(100, value));
 const avg = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 const ratioScore = (value, good, bad) => clamp(100 * (bad - value) / (bad - good));
 const present = value => typeof value === 'number' && Number.isFinite(value);
-export const statusFor = score => score === null ? 'unknown' : score >= 80 ? 'healthy' : score >= 65 ? 'watch' : 'action';
+export const statusFor = (score, policy = defaults.health) => score === null ? 'unknown'
+  : score >= policy.healthyScore ? 'healthy' : score >= policy.watchScore ? 'watch' : 'action';
 
 export function validateRows(rows) {
   if (!Array.isArray(rows)) throw new Error('Usage data must be an array.');
@@ -60,7 +63,7 @@ function metrics(rows, fx) {
   };
 }
 
-function health(rows, m, monthCost) {
+function health(rows, m, monthCost, policy) {
   const app = rows[rows.length - 1];
   if (!app || !m.requests) return { score: null, status: 'unknown', coverage: 0, components: [], reasons: [] };
   const checks = { cost: [], reliability: [], model: [], governance: [] };
@@ -68,34 +71,36 @@ function health(rows, m, monthCost) {
   const add = (group, value, code, observed, target) => {
     if (value === null) return;
     checks[group].push(value);
-    if (value < 80) reasons.push({ code, severity: value < 65 ? 'action' : 'watch', observed, target });
+    if (value < policy.healthyScore) reasons.push({ code, severity: value < policy.watchScore ? 'action' : 'watch', observed, target });
   };
+  const scoreRatio = (value, threshold) => ratioScore(value, threshold.good, threshold.bad);
   const baseline = app.baselineTokensPerRequest;
-  add('cost', baseline > 0 ? ratioScore(m.tokensPerRequest / baseline, 1, 1.75) : null, 'promptGrowth', baseline > 0 ? m.tokensPerRequest / baseline - 1 : null, 0);
-  add('cost', app.targetCostPerRequestUSD > 0 ? ratioScore(m.costPerRequestUSD / app.targetCostPerRequestUSD, 1, 2.5) : null, 'costPerRequest', m.costPerRequestUSD, app.targetCostPerRequestUSD ?? null);
-  add('cost', m.outputInputRatio !== null ? ratioScore(m.outputInputRatio, 0.35, 1) : null, 'outputRatio', m.outputInputRatio, 0.35);
-  add('cost', m.cacheRatio !== null ? clamp(m.cacheRatio / 0.35 * 100) : null, 'cache', m.cacheRatio, 0.35);
-  add('reliability', m.errorRate !== null ? ratioScore(m.errorRate, 0.005, 0.05) : null, 'errors', m.errorRate, 0.005);
-  add('reliability', m.throttleRate !== null ? ratioScore(m.throttleRate, 0.002, 0.03) : null, 'throttles', m.throttleRate, 0.002);
-  add('reliability', m.meanDailyP95Ms !== null ? ratioScore(m.meanDailyP95Ms, 1500, 6000) : null, 'latency', m.meanDailyP95Ms, 1500);
-  add('model', typeof app.smallerModelEligible === 'boolean' ? (app.smallerModelEligible ? 45 : 100) : null, 'rightSize', app.smallerModelEligible, false);
-  add('model', baseline > 0 ? ratioScore(m.tokensPerRequest / baseline, 1.1, 2) : null, 'longContext', m.tokensPerRequest, baseline ?? null);
-  add('model', m.outputInputRatio !== null ? ratioScore(m.outputInputRatio, 0.4, 1) : null, 'longOutput', m.outputInputRatio, 0.4);
+  add('cost', baseline > 0 ? scoreRatio(m.tokensPerRequest / baseline, policy.cost.promptGrowth) : null, 'promptGrowth', baseline > 0 ? m.tokensPerRequest / baseline - 1 : null, policy.cost.promptGrowth.good - 1);
+  add('cost', app.targetCostPerRequestUSD > 0 ? scoreRatio(m.costPerRequestUSD / app.targetCostPerRequestUSD, policy.cost.costPerRequest) : null, 'costPerRequest', m.costPerRequestUSD, app.targetCostPerRequestUSD ?? null);
+  add('cost', m.outputInputRatio !== null ? scoreRatio(m.outputInputRatio, policy.cost.outputRatio) : null, 'outputRatio', m.outputInputRatio, policy.cost.outputRatio.good);
+  add('cost', m.cacheRatio !== null ? clamp(m.cacheRatio / policy.cost.cacheTarget * 100) : null, 'cache', m.cacheRatio, policy.cost.cacheTarget);
+  add('reliability', m.errorRate !== null ? scoreRatio(m.errorRate, policy.reliability.errorRate) : null, 'errors', m.errorRate, policy.reliability.errorRate.good);
+  add('reliability', m.throttleRate !== null ? scoreRatio(m.throttleRate, policy.reliability.throttleRate) : null, 'throttles', m.throttleRate, policy.reliability.throttleRate.good);
+  add('reliability', m.meanDailyP95Ms !== null ? scoreRatio(m.meanDailyP95Ms, policy.reliability.latencyMs) : null, 'latency', m.meanDailyP95Ms, policy.reliability.latencyMs.good);
+  add('model', typeof app.smallerModelEligible === 'boolean' ? (app.smallerModelEligible ? policy.model.eligibleScore : 100) : null, 'rightSize', app.smallerModelEligible, false);
+  add('model', baseline > 0 ? scoreRatio(m.tokensPerRequest / baseline, policy.model.longContext) : null, 'longContext', m.tokensPerRequest, baseline ?? null);
+  add('model', m.outputInputRatio !== null ? scoreRatio(m.outputInputRatio, policy.model.longOutput) : null, 'longOutput', m.outputInputRatio, policy.model.longOutput.good);
   add('governance', typeof app.owner === 'string' ? (app.owner.trim() ? 100 : 0) : null, 'owner', app.owner || null, 'Named owner');
   add('governance', ['Production', 'Development', 'Test'].includes(app.environment) ? 100 : 0, 'environment', app.environment, 'Production / Development / Test');
-  add('governance', app.budgetHKD > 0 ? ratioScore(monthCost / app.budgetHKD, 1, 1.5) : null, 'budget', monthCost, app.budgetHKD ?? null);
+  add('governance', app.budgetHKD > 0 ? scoreRatio(monthCost / app.budgetHKD, policy.governance.budget) : null, 'budget', monthCost, app.budgetHKD ?? null);
   add('governance', typeof app.hasBusinessOutcome === 'boolean' ? (app.hasBusinessOutcome ? 100 : 0) : null, 'outcome', app.hasBusinessOutcome, true);
-  const components = Object.keys(weights).map(key => ({
-    key, weight: weights[key], score: avg(checks[key]) === null ? null : Math.round(avg(checks[key])),
+  const components = Object.keys(policy.weights).map(key => ({
+    key, weight: policy.weights[key], score: avg(checks[key]) === null ? null : Math.round(avg(checks[key])),
     coverage: checks[key].length / ({ cost: 4, reliability: 3, model: 3, governance: 4 }[key])
   }));
   const coverage = components.reduce((v, c) => v + c.weight * c.coverage, 0);
   // Never renormalize missing dimensions into a deceptively healthy score.
-  const score = coverage < 1 ? null : Math.round(components.reduce((v, c) => v + c.weight * c.score, 0));
-  return { score, status: statusFor(score), coverage: Math.round(coverage * 100), components, reasons };
+  const score = components.some(c => c.weight > 0 && c.coverage < 1)
+    ? null : Math.round(components.reduce((v, c) => v + c.weight * c.score, 0));
+  return { score, status: statusFor(score, policy), coverage: Math.round(coverage * 100), components, reasons };
 }
 
-function opportunities(app, monthCost, fx, monthRows) {
+function opportunities(app, monthCost, fx, monthRows, policy) {
   const result = [];
   let remaining = monthCost;
   const add = (category, amount, assumption) => {
@@ -104,20 +109,27 @@ function opportunities(app, monthCost, fx, monthRows) {
     remaining -= savingsHKD;
     result.push({ id: `${app.id}-${category}`, appId: app.id, appName: app.name, category, savingsHKD, assumption, confidence: 'scenario', requiresValidation: true });
   };
-  if (app.smallerModelEligible) add('model', remaining * 0.45, '45% of remaining spend; benchmark a smaller model before routing changes.');
-  if (app.baselineTokensPerRequest > 0 && app.tokensPerRequest > app.baselineTokensPerRequest * 1.15) add('prompt', remaining * 0.12, '12% of remaining spend; reduce retrieved context and bound output, then measure quality.');
-  if (app.cacheRatio !== null && app.cacheRatio < 0.35 && app.inputRate > app.cacheRate && present(app.cacheRate)) {
-    const incrementalTokens = Math.max(0, sum(monthRows, 'inputTokens') * 0.35 - sum(monthRows, 'cachedTokens'));
+  const percent = value => `${Number((value * 100).toFixed(6))}%`;
+  if (app.smallerModelEligible) add('model', remaining * policy.smallerModelFraction, `${percent(policy.smallerModelFraction)} of remaining spend; benchmark a smaller model before routing changes.`);
+  if (app.baselineTokensPerRequest > 0 && app.tokensPerRequest > app.baselineTokensPerRequest * policy.promptGrowthTrigger) add('prompt', remaining * policy.promptFraction, `${percent(policy.promptFraction)} of remaining spend; reduce retrieved context and bound output, then measure quality.`);
+  if (app.cacheRatio !== null && app.cacheRatio < policy.cacheTarget && app.inputRate > app.cacheRate && present(app.cacheRate)) {
+    const incrementalTokens = Math.max(0, sum(monthRows, 'inputTokens') * policy.cacheTarget - sum(monthRows, 'cachedTokens'));
     const rawSavings = incrementalTokens * (app.inputRate - app.cacheRate) / 1e6 * fx;
     const adjustedSavings = monthCost ? rawSavings * remaining / monthCost : 0;
-    add('cache', adjustedSavings, 'Increase eligible cached-input share to 35%; savings adjusted after model/prompt scenarios. Requires provider-supported stable prefixes.');
+    add('cache', adjustedSavings, `Increase eligible cached-input share to ${percent(policy.cacheTarget)}; savings adjusted after model/prompt scenarios. Requires provider-supported stable prefixes.`);
   }
-  if (app.environment === 'Development' && !app.hasBusinessOutcome) add('unused', remaining * 0.15, '15% of remaining spend; investigate untracked development traffic, not proven waste.');
+  if (app.environment === 'Development' && !app.hasBusinessOutcome) add('unused', remaining * policy.untrackedDevelopmentFraction, `${percent(policy.untrackedDevelopmentFraction)} of remaining spend; investigate untracked development traffic, not proven waste.`);
   return result;
 }
 
-export function buildDashboard(allRows, filters = { days: 30 }, { now = new Date(), fx = 7.8, mode = 'demo', updatedAt = now.toISOString() } = {}) {
+export function buildDashboard(allRows, filters = { days: 30 }, { now = new Date(), fx = 7.8, mode = 'demo', updatedAt = now.toISOString(), configuration = null } = {}) {
   validateRows(allRows);
+  const settings = configuration ? validateBusinessConfiguration(configuration) : defaults;
+  if (configuration) {
+    if (mode !== 'live') throw new Error('Fabric business configuration may only be applied to the authenticated live usage dashboard.');
+    allRows = applyBusinessConfiguration(allRows, settings);
+    fx = settings.usdHkdRate;
+  }
   if (!present(fx) || fx <= 0) throw new Error('Invalid USD/HKD exchange rate.');
   const today = now.toISOString().slice(0, 10);
   const monthStart = `${today.slice(0, 7)}-01`;
@@ -145,7 +157,7 @@ export function buildDashboard(allRows, filters = { days: 30 }, { now = new Date
     const app = appRows[appRows.length - 1];
     const m = metrics(appRows, fx);
     const monthCostHKD = sum(appMonth, 'costUSD') * fx;
-    const h = health(appRows, m, monthCostHKD);
+    const h = health(appRows, m, monthCostHKD, settings.health);
     const daily = new Map();
     for (const row of appRows) {
       const current = daily.get(row.date) || { date: row.date, tokens: 0, costHKD: 0 };
@@ -153,14 +165,14 @@ export function buildDashboard(allRows, filters = { days: 30 }, { now = new Date
       current.costHKD += row.costUSD * fx;
       daily.set(row.date, current);
     }
-    return { id, name: app.name, model: app.model, department: app.department, environment: app.environment, owner: app.owner ?? null, budgetHKD: app.budgetHKD ?? null, baselineTokensPerRequest: app.baselineTokensPerRequest ?? null, inputRate: app.inputRate ?? null, cacheRate: app.cacheRate ?? null, smallerModelEligible: app.smallerModelEligible ?? null, hasBusinessOutcome: app.hasBusinessOutcome ?? null, ...m, monthCostHKD, health: h, trend: [...daily.values()], opportunities: opportunities({ ...app, ...m }, monthCostHKD, fx, appMonth) };
+    return { id, name: app.name, model: app.model, department: app.department, environment: app.environment, owner: app.owner ?? null, budgetHKD: app.budgetHKD ?? null, baselineTokensPerRequest: app.baselineTokensPerRequest ?? null, inputRate: app.inputRate ?? null, cacheRate: app.cacheRate ?? null, smallerModelEligible: app.smallerModelEligible ?? null, hasBusinessOutcome: app.hasBusinessOutcome ?? null, ...m, monthCostHKD, health: h, trend: [...daily.values()], opportunities: opportunities({ ...app, ...m }, monthCostHKD, fx, appMonth, settings.optimization) };
   }).sort((a, b) => b.tokens - a.tokens);
   const validScore = apps.length && apps.every(app => app.health.score !== null);
   const totalTokens = sum(rows, 'inputTokens') + sum(rows, 'outputTokens');
   const healthScore = validScore && totalTokens ? Math.round(apps.reduce((v, app) => v + app.health.score * app.tokens, 0) / totalTokens) : null;
-  const healthComponents = Object.keys(weights).map(key => {
+  const healthComponents = Object.keys(settings.health.weights).map(key => {
     const scored = apps.map(app => ({ app, component: app.health.components.find(c => c.key === key) }));
-    return { key, weight: weights[key], score: totalTokens && scored.every(({ component }) => component?.coverage === 1) ? Math.round(scored.reduce((v, { app, component }) => v + component.score * app.tokens, 0) / totalTokens) : null };
+    return { key, weight: settings.health.weights[key], score: totalTokens && scored.every(({ component }) => component?.coverage === 1) ? Math.round(scored.reduce((v, { app, component }) => v + component.score * app.tokens, 0) / totalTokens) : null };
   });
   const trend = [];
   for (let day = new Date(start); day.toISOString().slice(0, 10) <= today; day.setUTCDate(day.getUTCDate() + 1)) {
@@ -172,8 +184,8 @@ export function buildDashboard(allRows, filters = { days: 30 }, { now = new Date
   const models = [...new Set(rows.map(r => r.model))].map(model => ({ name: model, ...metrics(rows.filter(r => r.model === model), fx) }));
   return {
     mode, updatedAt, period: { from: startDate, to: today, days: filters.days ?? 30 }, filters, options,
-    pricing: { currency: 'HKD', fx, fxSource: mode === 'demo' ? 'Illustrative fixed rate' : 'Configured USD/HKD rate', costType: 'estimated', source: mode === 'demo' ? 'Illustrative GPT-4.1 rate card, not a quote or bill' : 'Fabric usage_cost_usd estimates; reconcile with Azure Cost Management' },
-    overview: { monthTokens: month.tokens, monthCostHKD: month.costHKD, dailyRateGrowthPercent: projectedGrowth, healthScore, healthStatus: statusFor(healthScore), coverage: apps.length ? Math.round(avg(apps.map(a => a.health.coverage))) : 0, requests: sum(rows, 'requests'), potentialSavingsHKD: recommendations.reduce((v, r) => v + r.savingsHKD, 0), monthComplete },
+    pricing: { currency: 'HKD', fx, fxSource: mode === 'demo' ? 'Illustrative fixed rate' : configuration ? 'Fabric SQL business configuration' : 'Configured USD/HKD rate', costType: 'estimated', source: mode === 'demo' ? 'Illustrative GPT-4.1 rate card, not a quote or bill' : 'Fabric usage_cost_usd estimates; reconcile with Azure Cost Management' },
+    overview: { monthTokens: month.tokens, monthCostHKD: month.costHKD, dailyRateGrowthPercent: projectedGrowth, healthScore, healthStatus: statusFor(healthScore, settings.health), coverage: apps.length ? Math.round(avg(apps.map(a => a.health.coverage))) : 0, requests: sum(rows, 'requests'), potentialSavingsHKD: recommendations.reduce((v, r) => v + r.savingsHKD, 0), monthComplete },
     healthComponents, trend, apps, models, recommendations,
     quality: { availableDays: trend.filter(d => d.tokens !== null).length, expectedDays: trend.length, source: mode === 'demo' ? 'Synthetic demo fixtures' : 'Fabric Lakehouse SQL Endpoint', rawPromptsStored: false }
   };

@@ -26,6 +26,7 @@ export async function executeFabricCommand(command, input, {
     if (command === '--fabric-postprovision') {
       try {
         const schema = await readFile(new URL('./fabric/alerts.sql', import.meta.url), 'utf8');
+        const configurationSchema = await readFile(new URL('./fabric/business-configuration.sql', import.meta.url), 'utf8');
         const env = {
           ALERT_TENANT_ID: context.applicationTenantId,
           ALERT_SQL_AUTH_TENANT_ID: context.authenticationTenantId,
@@ -33,10 +34,13 @@ export async function executeFabricCommand(command, input, {
           ALERT_SQL_DATABASE: target.sqlDatabase
         };
         const store = createAlertStore(env, { credential, ...(driver ? { driver } : {}) });
-        await store.connect(pool => pool.request().batch(schema));
+        await store.connect(async pool => {
+          await pool.request().batch(schema);
+          await pool.request().batch(configurationSchema);
+        });
       } catch {
         throw new SafeCliError('SCHEMA_INITIALIZATION_FAILED',
-          'SQL schema initialization failed. The deployment identity needs scoped SQL DDL access and Fabric SQL-item Read permission; service principals also require the approved tenant SP-group setting.', 4);
+          'SQL alert/business-configuration schema initialization failed. The deployment identity needs scoped SQL DDL access and Fabric SQL-item Read permission; service principals also require the approved tenant SP-group setting.', 4);
       }
       let analysis;
       try {

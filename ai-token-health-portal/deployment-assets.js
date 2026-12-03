@@ -22,6 +22,9 @@ export const COMPANY_DEPLOYMENT_ASSETS = [
 }, {
   source: 'fabric/consumption-analysis.py',
   name: 'fabric-deployment/consumption-analysis.py'
+}, {
+  source: 'fabric/business-configuration.sql',
+  name: 'fabric-deployment/business-configuration.sql'
 }]);
 
 export function readCompanyDeploymentAssets(base = new URL('./', import.meta.url)) {

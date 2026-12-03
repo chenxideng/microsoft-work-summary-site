@@ -25,6 +25,9 @@ enterprise-SP object ID and the approved tenant service-principal group.
 See deployment/fabric/RUNTIME-SQL.md; runtime credentials are separate from admin tokens.
 Runtime check accepts only its separate versioned non-secret target JSON on stdin.
 It uses the VM's protected certificate or managed identity, never supplied tokens.
+Runtime schemaVersion 2 additionally requires enableConfiguration to preflight
+the five business-configuration permissions (18 object permissions in total).
+It never seeds a business document or grants cloud/SQL permissions.
 `;
 
 export async function main(argv = process.argv.slice(2), {

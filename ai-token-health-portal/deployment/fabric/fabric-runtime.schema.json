@@ -8,7 +8,7 @@
     "sqlServer", "sqlDatabase", "authentication", "clientId", "certificatePath", "enableUsage"
   ],
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": { "enum": [1, 2] },
     "authenticationTenantId": { "type": "string", "format": "uuid" },
     "applicationTenantId": { "type": "string", "format": "uuid" },
     "sqlServer": { "type": "string", "maxLength": 258 },
@@ -16,7 +16,8 @@
     "authentication": { "enum": ["certificate", "managed-identity"] },
     "clientId": { "type": ["string", "null"], "format": "uuid" },
     "certificatePath": { "type": ["string", "null"], "maxLength": 1024 },
-    "enableUsage": { "type": "boolean" }
+    "enableUsage": { "type": "boolean" },
+    "enableConfiguration": { "type": "boolean" }
   },
   "allOf": [{
     "if": { "properties": { "authentication": { "const": "certificate" } } },
@@ -27,5 +28,9 @@
       }
     },
     "else": { "properties": { "certificatePath": { "const": null } } }
+  }, {
+    "if": { "properties": { "schemaVersion": { "const": 2 } } },
+    "then": { "required": ["enableConfiguration"] },
+    "else": { "not": { "required": ["enableConfiguration"] } }
   }]
 }

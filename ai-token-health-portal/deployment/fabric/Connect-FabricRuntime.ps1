@@ -23,6 +23,9 @@
     Protected combined PEM already installed on the VM. Never a workstation path.
 .PARAMETER EnableUsage
     Also validates/configures the existing real dbo.ai_usage_daily view.
+.PARAMETER EnableBusinessConfiguration
+    Requires the two configuration tables and five additional object permissions,
+    and enables direct versioned Fabric business configuration.
 .PARAMETER Apply
     Explicitly backs up and activates only verified runtime environment keys.
 .EXAMPLE
@@ -39,6 +42,7 @@ param(
     [guid]$RuntimeClientId = [guid]::Empty,
     [string]$CertificatePath,
     [switch]$EnableUsage,
+    [switch]$EnableBusinessConfiguration,
     [switch]$Apply,
     [Parameter(Mandatory)][string]$SshHost,
     [int]$SshPort = 22,
@@ -76,7 +80,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($SshHostKeyAlias) { $Arguments += @('-o', "HostKeyAlias=$SshHostKeyAlias") }
     $Arguments += "$SshUser@$SshHost"
     $Context = @{
-        schemaVersion = 1
+        schemaVersion = $(if ($EnableBusinessConfiguration) { 2 } else { 1 })
         authenticationTenantId = $AuthenticationTenantId.ToString()
         applicationTenantId = $ApplicationTenantId.ToString()
         sqlServer = $Deployment.sql_server
@@ -86,6 +90,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         certificatePath = $(if ($CertificatePath) { $CertificatePath } else { $null })
         enableUsage = [bool]$EnableUsage
     }
+    if ($EnableBusinessConfiguration) { $Context.enableConfiguration = $true }
     $Mode = '--check'
     if ($Apply) {
         if (-not $PSCmdlet.ShouldProcess($SshHost, 'Verify, back up and activate the VM service Fabric runtime configuration')) { return }
@@ -101,11 +106,12 @@ if ($MyInvocation.InvocationName -ne '.') {
         throw 'VM runtime verification/activation failed. Read the explicit error and retained rollback path; no administrator token fallback is permitted.'
     }
     $Verified = ($Result -join "`n") | ConvertFrom-Json
-    if ($Verified.database -ne 'connected' -or $Verified.permissionsVerified -ne 13 -or
+    if ($Verified.database -ne 'connected' -or $Verified.permissionsVerified -ne $(if ($EnableBusinessConfiguration) { 18 } else { 13 }) -or
         $Verified.authentication -ne $Authentication -or $Verified.automaticCredentialFallback -ne $false -or
         $Verified.authenticationTenantId -ne $AuthenticationTenantId.ToString() -or
         $Verified.applicationTenantId -ne $ApplicationTenantId.ToString() -or
         $Verified.usageView -ne $(if ($EnableUsage) { 'ready' } else { 'not_requested' }) -or
+        ($EnableBusinessConfiguration -and $Verified.businessConfiguration -ne 'ready') -or
         $Verified.configurationActivated -ne [bool]$Apply -or
         ($Apply -and -not $Verified.serviceStartupVerified)) {
         throw 'The VM did not return the required runtime/service verification result.'

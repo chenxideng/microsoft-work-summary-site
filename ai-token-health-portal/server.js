@@ -16,6 +16,8 @@ import { createAccessGeolocation } from './access-geolocation.js';
 import { createAccessLogging } from './access-logging.js';
 import { createAzureReader, trendPeriod, validateResource, validateSubscription } from './azure-data.js';
 import { createAlertStore } from './alert-store.js';
+import { createBusinessConfigurationStore } from './business-configuration-store.js';
+import { businessConfigurationTemplate, configurationError } from './business-configuration.js';
 import { verifyRuntimePermissions } from './fabric-runtime.js';
 import { alertError, alertWindow, evaluateAlert, newAlert, startAlertWorker, validateAlert } from './alerts.js';
 import { createAlertMonitor } from './alert-monitor.js';
@@ -41,7 +43,7 @@ export function validateIdentity(payload, env) {
   return { tid: payload.tid, oid: payload.oid, admin: roles.includes('Usage.Admin') };
 }
 
-export function createApp({ env = process.env, now = () => new Date(), readFabric = createFabricReader(env), verifyToken, logger = console, azureAuthOptions = {}, portalAuthOptions = {}, azureReader, alertStore, controlStore, releaseFixture, fleetFetch, fleetLicensePublicKey, accessLogStore, accessGeolocation,
+export function createApp({ env = process.env, now = () => new Date(), readFabric = createFabricReader(env), verifyToken, logger = console, azureAuthOptions = {}, portalAuthOptions = {}, azureReader, alertStore, businessConfigurationStore, controlStore, releaseFixture, fleetFetch, fleetLicensePublicKey, accessLogStore, accessGeolocation,
   startMonitoring = false, demoSnapshot = null, version = APP_VERSION } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -68,6 +70,13 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
   const azureAuth = createAzureAuth({ env, basePath, logger, ...azureAuthOptions });
   const azure = azureReader || createAzureReader({ clock: now, logger });
   const alerts = alertStore || createAlertStore(env);
+  if (env.FABRIC_BUSINESS_CONFIG_ENABLED && !['true', 'false'].includes(env.FABRIC_BUSINESS_CONFIG_ENABLED)) {
+    throw new Error('FABRIC_BUSINESS_CONFIG_ENABLED must be true or false.');
+  }
+  const businessEnabled = env.FABRIC_BUSINESS_CONFIG_ENABLED === 'true';
+  const business = businessConfigurationStore || createBusinessConfigurationStore({
+    enabled: businessEnabled, sqlStore: alerts, tenantId: env.ALERT_TENANT_ID
+  });
   const demoContent = demoSnapshot?.content || createDemoContent(now());
   const demoStorage = demoProvenance(demoSnapshot);
   const monitorEnabled = env.ALERT_MONITOR_ENABLED === 'true' && alerts.configured;
@@ -110,7 +119,7 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
   if (startMonitoring && runtimeVerification.enabled) {
     runtimeVerification.status = 'checking';
     app.locals.fabricRuntimeReady = alerts.connect(pool => verifyRuntimePermissions(pool, {
-      database: env.ALERT_SQL_DATABASE, enableUsage: runtimeUsage
+      database: env.ALERT_SQL_DATABASE, enableUsage: runtimeUsage, enableConfiguration: businessEnabled
     })).then(() => {
       runtimeVerification.status = 'connected';
       runtimeVerification.checkedAt = now().toISOString();
@@ -138,11 +147,14 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
     next();
   });
   if (visits) app.use(visits.middleware);
+  app.use(`${basePath}/api/configuration`, express.json({ limit: '64kb' }));
   app.use(express.json({ limit: '8kb' }));
   router.get('/healthz', (req, res) => res.json({ status: 'ok', mode: 'demo_available', database: privateStatus, fabricConfigured: fabricConfigured(env), authenticationConfigured: authConfigured(env), azureLoginConfigured: azureAuth.configured,
     alerts: { configured: alerts.configured, database: alerts.status || 'not_checked', backgroundEnabled: Boolean(monitorEnabled && startMonitoring) },
     fabricRuntime: { ...runtimeVerification,
       status: runtimeVerification.enabled && alerts.status === 'unavailable' ? 'unavailable' : runtimeVerification.status },
+    businessConfiguration: { configured: business.configured, database: business.status,
+      source: 'Fabric SQL Database', localFallback: false },
     demoContent: demoStorage, portalLoginEnabled: portalAuth.enabled,
     controlPlane: { configured: Boolean(control), database: control ? control.health() : 'not_configured', edition: control?.edition || null },
     ...(visits ? { accessLogging: visits.status() } : {}), version }));
@@ -154,7 +166,8 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
   router.get('/api/config', (req, res) => res.json({
     demoAvailable: true, fabricConfigured: fabricConfigured(env), authConfigured: authConfigured(env),
     tenantId: env.ENTRA_TENANT_ID || null, clientId: env.ENTRA_CLIENT_ID || null,
-    scope: env.ENTRA_API_SCOPE || null, basePath, liveConfigured: azureAuth.configured, livePath: `${basePath}/live/`, demoContent: demoStorage
+    scope: env.ENTRA_API_SCOPE || null, basePath, liveConfigured: azureAuth.configured, livePath: `${basePath}/live/`,
+    businessConfigurationPath: `${basePath}/configuration/`, demoContent: demoStorage
   }));
   router.use('/api', (req, res, next) => {
     const tick = Date.now();
@@ -196,9 +209,18 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
     if (mode === 'demo') return buildDashboard(demoContent.rows, filters, {
       now: new Date(demoContent.scenarioAt), fx, mode, updatedAt: demoSnapshot?.publishedAt || null });
     try {
+      const parameters = businessEnabled ? await business.read({
+        tenantId: req.usageIdentity.tid, objectId: req.usageIdentity.oid
+      }) : null;
+      if (businessEnabled && !parameters) {
+        throw configurationError('No business configuration has been explicitly saved in Fabric for this tenant. Configure it first; no local or Demo defaults were substituted.', 503);
+      }
       const data = await readFabric(req.usageIdentity);
       privateStatus = 'connected';
-      return buildDashboard(data.rows, filters, { now: timestamp, fx, mode: 'live', updatedAt: data.updatedAt });
+      return { ...buildDashboard(data.rows, filters, { now: timestamp, fx, mode: 'live',
+        updatedAt: data.updatedAt, configuration: parameters?.document || null }),
+      ...(parameters ? { businessConfiguration: { revision: parameters.revision,
+        updatedAt: parameters.updatedAt, source: parameters.source, runtimeRead: true } } : {}) };
     } catch (error) {
       privateStatus = fabricConfigured(env) ? 'unavailable' : 'not_configured';
       throw error;
@@ -211,6 +233,34 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
   });
   router.post('/api/demo/alerts/preview', portalAuth.permit('alerts.edit'), (req, res) => res.json(previewDemoAlert(demoContent, req.body)));
   azureAuth.install(router);
+  const configurationIdentity = req => req.azureSession.identity;
+  const noConfigurationFilters = (req, res, next) => Object.keys(req.query).length
+    ? res.status(400).json({ error: 'Business configuration uses the authenticated tenant; filters and overrides are not accepted.' }) : next();
+  router.get('/api/configuration/template', portalAuth.permit('configuration.view'), azureAuth.authorized,
+    noConfigurationFilters, (req, res) => res.json({
+      persisted: false, source: 'Shipped example only; not active live configuration',
+      document: businessConfigurationTemplate()
+    }));
+  router.get('/api/configuration', portalAuth.permit('configuration.view'), azureAuth.authorized,
+    noConfigurationFilters, asyncRoute(async (req, res) => {
+      const value = await business.read(configurationIdentity(req));
+      if (!value) return res.status(404).json({ error: 'No Fabric business configuration exists for this tenant. First review and explicitly save a document with expectedRevision 0.',
+        code: 'configuration-not-created', persisted: false, localFallback: false });
+      res.json(value);
+    }));
+  router.put('/api/configuration', portalAuth.permit('configuration.edit'), azureAuth.authorized,
+    portalAuth.csrf, noConfigurationFilters, asyncRoute(async (req, res) => {
+      if (!req.body || Array.isArray(req.body) || Object.keys(req.body).length !== 2
+        || !Object.hasOwn(req.body, 'document') || !Object.hasOwn(req.body, 'expectedRevision')) {
+        throw configurationError('Supply only document and expectedRevision. Identity is taken from the authenticated session.');
+      }
+      const value = await business.save(configurationIdentity(req), req.body.document, req.body.expectedRevision);
+      res.status(req.body.expectedRevision === 0 ? 201 : 200).json(value);
+    }));
+  router.get('/api/configuration/history', portalAuth.permit('configuration.view'), azureAuth.authorized,
+    noConfigurationFilters, asyncRoute(async (req, res) => res.json({
+      source: 'Fabric SQL Database', items: await business.history(configurationIdentity(req))
+    })));
   const sameOrigin = (req, res, next) => {
     if (!env.AZURE_PORTAL_ORIGIN || req.get('origin') !== new URL(env.AZURE_PORTAL_ORIGIN).origin
       || req.get('x-alert-request') !== '1') return res.status(403).json({ error: 'A same-origin alert request is required.' });
@@ -359,6 +409,8 @@ export function createApp({ env = process.env, now = () => new Date(), readFabri
     }));
   }
   const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
+  router.get('/configuration/', portalAuth.permit('configuration.view'), (req, res) =>
+    res.set('Cache-Control', 'no-store').sendFile(fileURLToPath(new URL('./configuration.html', import.meta.url))));
   router.use('/api', (req, res) => res.status(404).json({ error: 'API route not found.' }));
   router.get(/^\/live$/, (req, res) => res.redirect(308, `${basePath}/live/`));
   router.get('/live/', (req, res) => res.sendFile(path.join(dist, 'live', 'index.html')));

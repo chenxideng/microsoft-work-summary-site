@@ -58,6 +58,17 @@ test('actual SEA password CLI works via stdin without starting a web server', { 
   assert.match(result.stdout.trim(), /^scrypt\$16384\$8\$1\$/);
 });
 
+test('actual SEA documents the explicit configuration contract and ships its separate empty SQL schema', { skip }, async () => {
+  const result = spawnSync(executable, ['--help'], { cwd: packageRoot, encoding: 'utf8', timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /enableConfiguration/);
+  assert.match(result.stdout, /18 object permissions/);
+  assert.deepEqual(await readFile(path.join(packageRoot, 'fabric', 'business-configuration.sql')),
+    await readFile(new URL('../fabric/business-configuration.sql', import.meta.url)));
+  assert.deepEqual(await readFile(path.join(packageRoot, 'configuration.html')),
+    await readFile(new URL('../configuration.html', import.meta.url)));
+});
+
 test('actual SEA normal startup resolves unchanged frontend/demo resources and preserves source health version/route behavior', { skip, timeout: 45000 }, async t => {
   const reserve = net.createServer();
   await new Promise(resolve => reserve.listen(0, '127.0.0.1', resolve));
@@ -173,9 +184,14 @@ test('actual SEA normal startup resolves unchanged frontend/demo resources and p
     assert.ok(health, logs);
     assert.equal(health.status, 'ok');
     assert.equal(health.version, APP_VERSION);
+    assert.equal(health.businessConfiguration.configured, false);
+    assert.equal(health.businessConfiguration.localFallback, false);
     const page = await fetch(`http://127.0.0.1:${port}/ai-finops/`);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /AI Consumption Control Tower/);
+    const configuration = await fetch(`http://127.0.0.1:${port}/ai-finops/configuration/`);
+    assert.equal(configuration.status, 200);
+    assert.match(await configuration.text(), /Configuration document/);
   } finally {
     child.kill('SIGTERM');
     await Promise.race([new Promise(resolve => child.once('exit', resolve)),

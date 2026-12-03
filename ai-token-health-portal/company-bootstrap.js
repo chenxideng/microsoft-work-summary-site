@@ -111,6 +111,28 @@ alerts.database as connected; local controlPlane SQLite is not Fabric proof.
 The optional -EnableUsage requires a real complete dbo.ai_usage_daily view.
 It does not create ingestion data or enable background monitoring.
 
+Direct business configuration (v1.5.5 or newer):
+The post-provision command also creates the empty configuration and audit tables
+from fabric-deployment/business-configuration.sql; it inserts no default values.
+For explicit opt-in, set @GrantBusinessConfiguration = 1 in the reviewed manual
+runtime-grants.sql template. Then run the same check-only and -Apply commands
+with -EnableBusinessConfiguration; require 18 object permissions, not 13.
+Open /ai-finops/configuration/ after local portal and Azure Live sign-in.
+Explicitly assign configuration.view/configuration.edit to existing non-root
+roles as appropriate. These permissions do not grant Azure or SQL access.
+Review the example before the first save. Settings are tenant-shared, versioned,
+audited and read directly from Fabric SQL. A missing/unavailable document fails
+explicitly; there is no local, browser or Demo fallback. A stale revision cannot
+overwrite another editor's changes.
+Budgets, model input/cache rates, FX and scoring/scenario parameters affect the
+authenticated Fabric usage analytics only. Actual Azure billing and Monitor
+metrics remain unchanged; no model is automatically routed or workload stopped.
+Alert thresholds, schedules and cooldowns remain in the existing Fabric-backed
+alert center. Passwords, licensing, private keys and bootstrap stay separate.
+Configuration audit is stored in SQL; the existing analysis notebook does not
+archive these new tables. Follow the direct-configuration section in README.md.
+An authorized administrator's SQL test does not prove VM workload connectivity.
+
 Keep this ZIP and credential files private. Remove temporary-password files
 after first-login rotation. Compilation reduces readable source exposure but
 does not prevent administrator reverse engineering; frontend JS is inspectable.
@@ -186,6 +208,25 @@ healthz 的 fabricRuntime.status 與 alerts.database 都須為 connected；
 controlPlane 的 SQLite 不是 Fabric。不要在連線 JSON 放 token 或私鑰。
 只有真實 dbo.ai_usage_daily view 完整可讀時才加 -EnableUsage；
 此流程不會填假資料、建立用量來源或自行啟用背景監控。
+
+業務配置直連 Fabric（v1.5.5 或更新版本）：
+post-provision 同時依 fabric-deployment/business-configuration.sql 建立空的
+配置及審計資料表，不會自動寫入範例。明確啟用時，先審核手動
+runtime-grants.sql，把 @GrantBusinessConfiguration 設為 1 並套用指定權限。
+接著在相同的唯讀檢查及 -Apply 命令加 -EnableBusinessConfiguration，
+必須驗證 18 項物件權限，而不是 13 項。
+完成本機平台及 Azure Live 登入後開啟 /ai-finops/configuration/。
+既有非 root 角色須按需要明確授予 configuration.view/configuration.edit；
+平台角色不會授予雲端或 SQL 權限。首次儲存前逐項審核範例。
+配置由同租戶共用，每次直接從 Fabric SQL 讀寫，具有版本及審計。
+缺配置或無法連線會明確失敗，不用本機、瀏覽器或 Demo 值替代；
+版本衝突不能覆蓋其他人的更改。
+預算、模型輸入／快取費率、匯率、評分及節省假設，只影響已驗證的
+Fabric 用量分析，不改寫 Azure 真實帳單、Monitor 數值，亦不自動切換模型。
+告警閾值、排程及冷卻時間仍由既有 Fabric 告警中心管理。
+密碼、授權、私鑰及引導設定保持獨立，不放進業務配置。
+配置審計保存在 SQL；既有分析筆記本不會封存這些新表。
+詳細步驟見 README.md 的業務配置章節。管理員 SQL 測試不能當成 VM 直連證明。
 
 請妥善保管 ZIP；首次更改密碼後刪除臨時密碼檔。
 編譯可減少直接暴露後端源碼，但不能防止管理員逆向工程；前端 JS 仍可檢視。

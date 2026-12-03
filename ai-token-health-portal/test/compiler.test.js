@@ -55,10 +55,10 @@ test('runtime grants are manually guarded, client-ID SID based and restricted to
   assert.deepEqual(objects, ['alert_rules', 'alert_events', 'alert_observations', 'alert_evaluations']);
 });
 
-test('app, package and source CLI are aligned at 1.5.3', async () => {
+test('app, package and source CLI use the same release version', async () => {
   const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const { APP_VERSION } = await import('../version.js');
-  assert.equal(APP_VERSION, '1.5.3');
+  assert.match(APP_VERSION, /^\d+\.\d+\.\d+$/);
   assert.equal(packageJson.version, APP_VERSION);
   const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
   assert.equal(lock.version, APP_VERSION);

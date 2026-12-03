@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabric 業務配置 | AI Consumption Control Tower</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("scoutTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cp-bg); color: var(--cp-text); font: 16px/1.6 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
+    main { max-width: 1040px; margin: 32px auto; padding: 24px; }
+    section { padding: 24px; margin-top: 20px; border: 1px solid var(--cp-border); border-radius: 16px; background: var(--cp-surface); }
+    a { color: var(--cp-link); }
+    h1 { font-size: 28px; }
+    p { color: var(--cp-text-muted); }
+    button { padding: 10px 16px; border: 1px solid var(--cp-border); border-radius: 0.625rem; background: var(--cp-surface-soft); color: var(--cp-text); cursor: pointer; font: inherit; }
+    button.primary { background: var(--cp-accent); color: var(--cp-accent-fg); }
+    button.primary:hover { background: var(--cp-accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    textarea, pre { width: 100%; padding: 16px; border: 1px solid var(--cp-border-strong); border-radius: 0.625rem; color: var(--cp-text); background: var(--cp-surface-soft); font: 14px/1.5 Consolas, "Courier New", Courier, monospace; }
+    textarea { min-height: 520px; resize: vertical; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #status { font-weight: 600; }
+    #error { color: var(--cp-danger); overflow-wrap: anywhere; }
+    #provenance { color: var(--cp-success); }
+    @media(max-width: 600px) { main { padding: 16px; margin: 8px auto; } section { padding: 16px; } textarea { min-height: 420px; } }
+  </style>
+</head>
+<body>
+<main>
+  <a href="../live/">返回 Azure Live / Back to dashboard</a>
+  <h1>Fabric 業務配置 / Business configuration</h1>
+  <p>真實模式直接從 Fabric SQL 讀寫，不使用 Demo、瀏覽器儲存或本機快照作為配置來源。告警規則仍在原有告警中心逐條管理。</p>
+  <section>
+    <div id="status" role="status" aria-live="polite">檢查會話 / Checking session</div>
+    <p id="provenance"></p>
+    <p id="error" role="alert"></p>
+    <p><a id="signin" href="../live/">尚未連接 Microsoft？先到 Azure Live 登入，再回到此頁。</a></p>
+    <label for="document">配置 JSON / Configuration document</label>
+    <textarea id="document" spellcheck="false" aria-describedby="scope" readonly placeholder="先從 Fabric 載入現有版本，或明確載入範例。範例不是已儲存配置。"></textarea>
+    <div class="actions">
+      <button id="reload" type="button">從 Fabric 重新讀取 / Reload</button>
+      <button id="template" type="button">載入未儲存範例 / Load example</button>
+      <button id="save" class="primary" type="button" disabled>儲存至 Fabric / Save</button>
+    </div>
+    <p id="scope">租戶來自 Microsoft 身分，不能在 JSON 覆寫。預算及模型費率只影響規劃／評分，不改寫實際費用、Token、請求數或自動切換模型。不要輸入密鑰、憑證、密碼或個人資料。</p>
+  </section>
+  <section>
+    <h2>最近配置版本 / Recent revisions</h2>
+    <pre id="history">尚未讀取 / Not read</pre>
+    <p>儲存時須符合目前版本；版本衝突不會自動覆蓋他人更改。每個版本與審計記錄在同一 SQL 交易寫入，僅顯示本租戶最近 50 筆修訂。</p>
+  </section>
+</main>
+<script>
+  const editor = document.getElementById('document');
+  const status = document.getElementById('status');
+  const error = document.getElementById('error');
+  const provenance = document.getElementById('provenance');
+  const save = document.getElementById('save');
+  let revision = null, canEdit = false;
+  async function request(route, options) {
+    const response = await fetch('../api/' + route, { signal: AbortSignal.timeout(60000), ...options });
+    const body = await response.json();
+    if (!response.ok) {
+      const failure = new Error(body.error || ('HTTP ' + response.status));
+      failure.status = response.status;
+      failure.code = body.code;
+      throw failure;
+    }
+    return body;
+  }
+  async function load() {
+    error.textContent = ''; provenance.textContent = ''; save.disabled = true; revision = null;
+    try {
+      const value = await request('configuration');
+      revision = value.revision;
+      editor.value = JSON.stringify(value.document, null, 2);
+      status.textContent = 'Fabric 修訂 / Revision ' + revision;
+      provenance.textContent = value.source + ' · ' + value.updatedAt + ' · runtimeRead: true';
+      const history = await request('configuration/history');
+      document.getElementById('history').textContent = JSON.stringify(history.items, null, 2);
+    } catch (failure) {
+      if (failure.status === 404 && failure.code === 'configuration-not-created') {
+        revision = 0;
+        editor.value = '';
+        status.textContent = 'Fabric 尚未建立配置；須審核後明確儲存 / Not created';
+      } else {
+        status.textContent = 'Fabric 配置不可用；未以本機值替代 / Unavailable, no fallback';
+      }
+      error.textContent = failure.message;
+    }
+    save.disabled = !canEdit || revision === null;
+  }
+  document.getElementById('reload').addEventListener('click', load);
+  document.getElementById('template').addEventListener('click', async () => {
+    try {
+      const value = await request('configuration/template');
+      editor.value = JSON.stringify(value.document, null, 2);
+      error.textContent = '這是未儲存的示例，請逐項核對再儲存；不是實際預算、費率或服務承諾。 / Example only, review before saving.';
+    } catch (failure) { error.textContent = failure.message; }
+  });
+  save.addEventListener('click', async () => {
+    if (!canEdit || revision === null) return;
+    save.disabled = true; error.textContent = '';
+    try {
+      const configurationDocument = JSON.parse(editor.value);
+      const value = await request('configuration', { method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Portal-Request': '1' },
+        body: JSON.stringify({ document: configurationDocument, expectedRevision: revision }) });
+      revision = value.revision;
+      editor.value = JSON.stringify(value.document, null, 2);
+      status.textContent = '已寫入並讀回 Fabric 修訂 / Saved and read back: ' + revision;
+      provenance.textContent = value.source + ' · ' + value.updatedAt;
+      const history = await request('configuration/history');
+      document.getElementById('history').textContent = JSON.stringify(history.items, null, 2);
+    } catch (failure) {
+      error.textContent = failure.message;
+      if (failure.status === 409) revision = null;
+    }
+    save.disabled = !canEdit || revision === null;
+  });
+  (async () => {
+    try {
+      const session = await request('portal/session');
+      canEdit = Boolean(session.user?.permissions?.includes('configuration.edit'));
+      editor.readOnly = !canEdit;
+      await load();
+    } catch (failure) { status.textContent = '請先登入 / Sign-in required'; error.textContent = failure.message; }
+  })();
+</script>
+</body>
+</html>

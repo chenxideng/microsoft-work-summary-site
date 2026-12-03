@@ -33,7 +33,8 @@ export function safePortalReturnTo(value, basePath = '') {
     const url = new URL(value, 'https://portal.invalid');
     const pathname = value.split(/[?#]/, 1)[0];
     const allowed = [fallback, `${basePath}/index.html`, `${basePath}/live/`, `${basePath}/live`, `${basePath}/live/index.html`,
-      `${basePath}/dashboard/`, `${basePath}/dashboard/index.html`, `${basePath}/admin/`, `${basePath}/account/`];
+      `${basePath}/dashboard/`, `${basePath}/dashboard/index.html`, `${basePath}/admin/`, `${basePath}/account/`,
+      `${basePath}/configuration/`];
     if (url.origin !== 'https://portal.invalid' || pathname.includes('%') || pathname !== url.pathname || !allowed.includes(url.pathname)) return fallback;
     const sensitive = /^(code|state|id_token|access_token|refresh_token|client_secret|session_state|error_description)$/i;
     if ([...url.searchParams.keys()].some(key => sensitive.test(key)) || /(?:^|[&#])(code|state|id_token|access_token|refresh_token)=/i.test(url.hash)) return fallback;

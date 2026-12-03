@@ -5,6 +5,7 @@
 DECLARE @ExpectedDatabase SYSNAME = N'<sqlDatabase from verified deployment>';
 DECLARE @RuntimeUser NVARCHAR(4000) = N'<runtime SQL user name>';
 DECLARE @ClientId UNIQUEIDENTIFIER = TRY_CONVERT(UNIQUEIDENTIFIER, N'<runtime application/client ID>');
+DECLARE @GrantBusinessConfiguration BIT = 0;
 IF @ClientId IS NULL OR @RuntimeUser LIKE N'<%' OR LEN(@RuntimeUser) NOT BETWEEN 1 AND 128
    OR DB_NAME() <> @ExpectedDatabase
     THROW 50001, 'Supply the explicit verified database, runtime SQL user and APPLICATION/CLIENT ID.', 1;
@@ -25,6 +26,13 @@ BEGIN TRY
     EXEC(N'GRANT SELECT, INSERT ON OBJECT::dbo.alert_events TO ' + @QuotedUser + N';');
     EXEC(N'GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::dbo.alert_observations TO ' + @QuotedUser + N';');
     EXEC(N'GRANT SELECT, INSERT, DELETE ON OBJECT::dbo.alert_evaluations TO ' + @QuotedUser + N';');
+    IF @GrantBusinessConfiguration = 1
+    BEGIN
+        IF OBJECT_ID('dbo.business_configuration', 'U') IS NULL OR OBJECT_ID('dbo.business_configuration_audit', 'U') IS NULL
+            THROW 50004, 'Initialize business-configuration.sql before its explicit object grants.', 1;
+        EXEC(N'GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.business_configuration TO ' + @QuotedUser + N';');
+        EXEC(N'GRANT SELECT, INSERT ON OBJECT::dbo.business_configuration_audit TO ' + @QuotedUser + N';');
+    END;
     COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
