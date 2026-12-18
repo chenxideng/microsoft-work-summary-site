@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "platform": "Windows",
+  "tools": {
+    "git": "Git.Git",
+    "node": "OpenJS.NodeJS.LTS",
+    "az": "Microsoft.AzureCLI",
+    "plink": "PuTTY.PuTTY",
+    "pscp": "PuTTY.PuTTY",
+    "msedge": "Microsoft.Edge"
+  },
+  "requiredRepositoryFiles": [
+    ".github/skills/charles-sync-asp/SKILL.md",
+    ".github/skills/charles-sync-asp/scripts/apply-report-ui.cjs",
+    "sync-pmx-status.ps1",
+    "sync-fte-reports.ps1",
+    "sync-spdasp-reports.ps1",
+    "gcps-gcr-hk-partners/refresh-pmx-projects.js",
+    "gcps-gcr-hk-partners/pmx-pioneer-project-names.js",
+    "gcps-gcr-hk-partners/publish-pmx-snapshot.sh",
+    "gcps-gcr-hk-partners/sync-portal-fte.js",
+    "gcps-gcr-hk-partners/sync-synnex-2t-fte.js",
+    "gcps-gcr-hk-partners/import-synnex-2t-statuses.js"
+  ],
+  "privateInputs": [
+    "synnex-2t-resellers.json",
+    "synnex-2t-prose-snapshot.json",
+    "pmx-projects.json",
+    "portal-fte-snapshot.json",
+    "synnex-2t-fte-snapshot.json"
+  ],
+  "sources": {
+    "pmx": {
+      "url": "https://microsoftsales.crm.dynamics.com/main.aspx?appid=33241e95-ccc7-ee11-907b-6045bdef6f72&pagetype=entitylist&etn=gps_project",
+      "resource": "https://microsoftsales.crm.dynamics.com",
+      "api": "https://microsoftsales.crm.dynamics.com/api/data/v9.2/",
+      "method": "GET",
+      "authentication": "Owner's company Azure CLI context; independently verified by WhoAmI and directory identity"
+    },
+    "fte": {
+      "url": "https://msit.powerbi.com/groups/me/apps/c2db1f3e-d2a7-41a8-918e-51b96dca7015/reports/5cc70900-dc59-4d27-a645-dc2b6ce1be2d/15455eda09412956b3e0",
+      "browserEndpoint": "http://127.0.0.1:9333",
+      "authentication": "Normal interactive company sign-in in a dedicated local Edge profile",
+      "queries": "Read-only Power BI semantic-query POSTs; never dataset refresh"
+    },
+    "scout": {
+      "url": "https://partner.microsoft.com/dashboard/v2/internal/membership/solutionspartner/solutionareas/overview",
+      "api": "https://api.partnerprograms.microsoft.com",
+      "method": "GET",
+      "authentication": "Partner Center / PrOSE browser session, separate from PMX",
+      "reader": "scripts/Read-ScoutSource.cjs",
+      "generation": "Source-backed report authoring and quality review; raw retrieval alone does not generate reports"
+    }
+  },
+  "deployment": {
+    "resourceGroup": "token-pro",
+    "vm": "token-pro",
+    "sshHost": "57.158.25.229",
+    "sshUser": "charles",
+    "application": "/var/www/gcps-gcr-hk-partners",
+    "service": "gcps-gcr-hk-partners.service",
+    "publicOrigin": "https://gcps-gcr-hkpartners-charlesdeng.eastasia.cloudapp.azure.com",
+    "credentialFile": ".deploy-credential.xml",
+    "database": "Existing VM-local MySQL configuration; never downloaded"
+  },
+  "tasks": [
+    { "name": "GCPS-Partner-FTE-Daily-Sync", "action": "Fte", "time": "10:00" },
+    { "name": "GCPS-PMX-Status-Daily-Sync", "action": "Pmx", "time": "11:00" },
+    { "name": "GCPS-Partner-SPDASP-Daily-Sync", "action": "Reports", "time": "10:00" }
+  ]
+}

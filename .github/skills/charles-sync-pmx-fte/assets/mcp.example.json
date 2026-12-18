@@ -1,0 +1,16 @@
+{
+  "servers": {
+    "Azure discovery (optional)": {
+      "command": "npx",
+      "args": ["-y", "@azure/mcp@latest", "server", "start"]
+    },
+    "GitHub inspection (optional)": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "X-MCP-Toolsets": "repos,pull_requests",
+        "X-MCP-Readonly": "true"
+      }
+    }
+  }
+}
